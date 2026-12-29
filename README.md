@@ -116,7 +116,7 @@ Defenses, in order:
 | `lint.yml` | PR, push | none | `make lint`; `simulate` matrix (6 distros × x86_64/arm64 runners) |
 | `build.yml` | dispatch, weekly, push to `main` | build → publish | Steps below |
 | `runner-bump.yml` | daily | none | Opens a PR when actions/runner releases |
-| `prune.yml` | weekly | publish (`ami-maintenance`) + build | Keeps the newest 3 AMIs per os/version/arch per region, and sweeps CI leftovers older than 3h |
+| `prune.yml` | weekly | prune (`ami-maintenance`) + build | Keeps the newest 3 AMIs per os/version/arch per region, and sweeps CI leftovers older than 3h |
 
 `build.yml` runs:
 
@@ -128,21 +128,25 @@ Defenses, in order:
 4. **promote**: runs in the `public-ami` environment and **waits for a reviewer**. One approval covers the run. It copies each AMI to `regions.txt`, sets IMDSv2, makes it public and schedules deprecation.
 5. **index**: creates a GitHub Release with `published-amis.json`.
 
-### Two roles, gated by OIDC subject
+### Three roles, gated by OIDC subject
 
 | Role | Assumable from | Can |
 |---|---|---|
 | `sprintr-ami-build` | jobs on `main` / `ci/*` (no environment) | Build and smoke-test in us-east-1 only. Private AMIs; cannot share, copy or deregister |
-| `sprintr-ami-publish` | `public-ami` and `ami-maintenance` environments only | Copy, make public, deprecate and prune. Only for images tagged `sprintr:managed=true` |
+| `sprintr-ami-publish` | `public-ami` environment only (reviewed) | Copy, make public and deprecate. Only for images tagged `sprintr:managed=true` |
+| `sprintr-ami-prune` | `ami-maintenance` environment only | Deregister and delete snapshots of `sprintr:managed=true` images; cannot share |
 
 Pull requests never get AWS credentials. Nothing becomes public without a
-reviewer approving the `public-ami` deployment.
+reviewer approving the `public-ami` deployment. The build role can only tag
+resources as it creates them (plus its own images and snapshots), so it cannot
+tag its way into terminating or opening up other instances or security groups.
+All actions are pinned to commit SHAs; `.github/dependabot.yml` keeps them current.
 
 Repository settings (set by `scripts/setup-github.sh`):
 
 | Name | Kind | Purpose |
 |---|---|---|
-| `AWS_BUILD_ROLE_ARN`, `AWS_PUBLISH_ROLE_ARN` | variable | Terraform outputs |
+| `AWS_BUILD_ROLE_ARN`, `AWS_PUBLISH_ROLE_ARN`, `AWS_PRUNE_ROLE_ARN` | variable | Terraform outputs |
 | `COMPAT_MODE` | variable | Default gate for non-dispatch builds (`enforce`) |
 | `PRUNE_ENABLED` | variable | `true` lets scheduled prune/sweep delete |
 | `BOT_APP_ID` + `BOT_APP_PRIVATE_KEY` | variable + secret | GitHub App: reads `sprintr-dev/sprintr`, opens bump PRs that trigger lint |
@@ -154,7 +158,7 @@ Repository settings (set by `scripts/setup-github.sh`):
    `terraform -chdir=terraform/ci init && terraform -chdir=terraform/ci apply`
    against account 797662664101. This creates:
    - the GitHub OIDC provider
-   - the two roles above
+   - the three roles above
    - public AMI sharing unblocked in every region in `regions.txt`
 2. Run `scripts/setup-github.sh <reviewer-login>...`. It creates the
    environments and sets the role variables.

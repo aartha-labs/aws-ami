@@ -12,12 +12,11 @@ data "aws_iam_policy_document" "trust" {
       "repo:${var.github_repo}:ref:refs/heads/main",
       "repo:${var.github_repo}:ref:refs/heads/ci/*",
     ]
-    # Only jobs running in these GitHub Environments. public-ami requires a
-    # reviewer, so nothing becomes public without a human approving the run.
-    publish = [
-      "repo:${var.github_repo}:environment:public-ami",
-      "repo:${var.github_repo}:environment:ami-maintenance",
-    ]
+    # Only jobs in the public-ami environment, which requires a reviewer, so
+    # nothing becomes public without a human approving the run.
+    publish = ["repo:${var.github_repo}:environment:public-ami"]
+    # Unreviewed scheduled pruning; it can delete managed AMIs but never share.
+    prune = ["repo:${var.github_repo}:environment:ami-maintenance"]
   }
 
   statement {

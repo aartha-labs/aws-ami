@@ -6,11 +6,11 @@
 #
 # Creates:
 #   public-ami        required reviewers, main only. Gates promote in build.yml
-#                     and is the only way to assume the publish role for
-#                     making images public.
-#   ami-maintenance   main only, no reviewers. Used by prune.yml.
-# Sets repository variables AWS_BUILD_ROLE_ARN, AWS_PUBLISH_ROLE_ARN and
-# COMPAT_MODE from the Terraform outputs.
+#                     and is the only way to assume the publish role.
+#   ami-maintenance   main only, no reviewers. prune.yml assumes the prune
+#                     role from it; that role can delete but never share.
+# Sets repository variables AWS_BUILD_ROLE_ARN, AWS_PUBLISH_ROLE_ARN,
+# AWS_PRUNE_ROLE_ARN and COMPAT_MODE from the Terraform outputs.
 set -euo pipefail
 
 [ $# -ge 1 ] || { echo "usage: $0 <reviewer-login>..." >&2; exit 2; }
@@ -43,6 +43,7 @@ done
 tf_output() { terraform -chdir="${root}/terraform/ci" output -raw "$1"; }
 gh variable set AWS_BUILD_ROLE_ARN --repo "${repo}" --body "$(tf_output build_role_arn)"
 gh variable set AWS_PUBLISH_ROLE_ARN --repo "${repo}" --body "$(tf_output publish_role_arn)"
+gh variable set AWS_PRUNE_ROLE_ARN --repo "${repo}" --body "$(tf_output prune_role_arn)"
 gh variable set COMPAT_MODE --repo "${repo}" --body enforce
 
 cat <<EOF

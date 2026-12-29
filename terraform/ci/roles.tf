@@ -97,10 +97,37 @@ data "aws_iam_policy_document" "build" {
     ]
   }
 
+  # Tags may be set while creating a resource, and later only on the baked
+  # image and its snapshots. Retagging existing instances or security groups
+  # would let the role grant itself the sprintr:builder tag the statements
+  # above rely on.
   statement {
-    sid       = "TagCiResources"
+    sid       = "TagOnCreate"
     actions   = ["ec2:CreateTags"]
     resources = ["*"]
+    condition {
+      test     = "StringEquals"
+      variable = "ec2:CreateAction"
+      values = [
+        "RunInstances",
+        "CreateSecurityGroup",
+        "CreateKeyPair",
+        "ImportKeyPair",
+        "CreateImage",
+        "RegisterImage",
+        "CreateSnapshot",
+        "CreateVolume",
+      ]
+    }
+  }
+
+  statement {
+    sid     = "TagBakedImages"
+    actions = ["ec2:CreateTags"]
+    resources = [
+      "arn:aws:ec2:${var.build_region}::image/*",
+      "arn:aws:ec2:${var.build_region}::snapshot/*",
+    ]
   }
 
   # Packer's temporary key pairs are always named packer_<uuid>.
@@ -141,14 +168,14 @@ resource "aws_iam_role_policy" "build" {
 }
 
 # =============================================================================
-# Publish role: copy, share publicly, deprecate and prune Sprintr AMIs.
-# Assumable only from the public-ami (reviewed) and ami-maintenance
-# GitHub Environments. Mutations require sprintr:managed=true.
+# Publish role: copy, share publicly and deprecate Sprintr AMIs. Assumable
+# only from the reviewed public-ami GitHub Environment. Mutations require
+# sprintr:managed=true.
 # =============================================================================
 
 resource "aws_iam_role" "publish" {
   name                 = "sprintr-ami-publish"
-  description          = "GitHub Actions (${var.github_repo}): publish and prune runner AMIs"
+  description          = "GitHub Actions (${var.github_repo}): publish runner AMIs (reviewed)"
   assume_role_policy   = data.aws_iam_policy_document.trust["publish"].json
   max_session_duration = var.max_session_hours * 3600
 }
@@ -172,7 +199,6 @@ data "aws_iam_policy_document" "publish" {
     actions = [
       "ec2:ModifyImageAttribute",
       "ec2:EnableImageDeprecation",
-      "ec2:DeregisterImage",
       "ec2:CreateTags",
     ]
     resources = ["arn:aws:ec2:*::image/*"]
@@ -189,9 +215,47 @@ data "aws_iam_policy_document" "publish" {
     actions   = ["ec2:CreateTags"]
     resources = ["arn:aws:ec2:*::snapshot/*"]
   }
+}
+
+resource "aws_iam_role_policy" "publish" {
+  name   = "publish-managed-amis"
+  role   = aws_iam_role.publish.id
+  policy = data.aws_iam_policy_document.publish.json
+}
+
+# =============================================================================
+# Prune role: deregister old Sprintr AMIs and delete their snapshots.
+# Assumable only from the ami-maintenance GitHub Environment (main only, no
+# reviewer). It cannot copy, tag or share images.
+# =============================================================================
+
+resource "aws_iam_role" "prune" {
+  name                 = "sprintr-ami-prune"
+  description          = "GitHub Actions (${var.github_repo}): prune old runner AMIs"
+  assume_role_policy   = data.aws_iam_policy_document.trust["prune"].json
+  max_session_duration = var.max_session_hours * 3600
+}
+
+data "aws_iam_policy_document" "prune" {
+  statement {
+    sid       = "Read"
+    actions   = ["ec2:Describe*"]
+    resources = ["*"]
+  }
 
   statement {
-    sid       = "PruneManagedSnapshots"
+    sid       = "DeregisterManagedImages"
+    actions   = ["ec2:DeregisterImage"]
+    resources = ["arn:aws:ec2:*::image/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/sprintr:managed"
+      values   = ["true"]
+    }
+  }
+
+  statement {
+    sid       = "DeleteManagedSnapshots"
     actions   = ["ec2:DeleteSnapshot"]
     resources = ["arn:aws:ec2:*::snapshot/*"]
     condition {
@@ -202,8 +266,8 @@ data "aws_iam_policy_document" "publish" {
   }
 }
 
-resource "aws_iam_role_policy" "publish" {
-  name   = "publish-managed-amis"
-  role   = aws_iam_role.publish.id
-  policy = data.aws_iam_policy_document.publish.json
+resource "aws_iam_role_policy" "prune" {
+  name   = "prune-managed-amis"
+  role   = aws_iam_role.prune.id
+  policy = data.aws_iam_policy_document.prune.json
 }
