@@ -1,0 +1,53 @@
+name: lint
+
+# No AWS credentials anywhere in this workflow: it runs on pull requests,
+# including from forks.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-packer@v3
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.x
+          terraform_wrapper: false
+      - name: Packer fmt/validate, shellcheck, secret lint, actionlint, terraform validate
+        run: make lint
+
+  distros:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.d.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: d
+        run: echo "list=$(find distros -name '*.pkrvars.hcl' -exec basename {} .pkrvars.hcl \; | sort | jq -Rcs 'split("\n") | map(select(. != ""))')" >> "$GITHUB_OUTPUT"
+
+  # Runs the bake provisioners in each distro's container image. Checks the
+  # bake only; Sprintr compatibility is tested on real EC2 by build.yml.
+  simulate:
+    needs: distros
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: ${{ fromJSON(needs.distros.outputs.list) }}
+        arch: [x86_64, arm64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    name: simulate ${{ matrix.distro }} ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+      # Matrix values come from PR-controlled file names: pass via env.
+      - env:
+          DISTRO: ${{ matrix.distro }}
+          ARCH: ${{ matrix.arch }}
+        run: scripts/simulate.sh "$DISTRO" "$ARCH"

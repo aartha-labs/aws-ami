@@ -1,0 +1,61 @@
+name: prune
+
+on:
+  schedule:
+    - cron: "0 4 * * 2"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Actually delete (otherwise dry run)"
+        type: boolean
+        default: false
+      keep:
+        description: "AMIs to keep per (os, version, arch) per region"
+        default: "3"
+
+permissions:
+  contents: read
+
+env:
+  # Scheduled runs only delete once vars.PRUNE_ENABLED is 'true'.
+  APPLY: ${{ github.event_name == 'workflow_dispatch' && inputs.apply || github.event_name == 'schedule' && vars.PRUNE_ENABLED == 'true' }}
+
+jobs:
+  prune-amis:
+    runs-on: ubuntu-latest
+    # Publish role is only assumable from this environment (or public-ami).
+    environment: ami-maintenance
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PUBLISH_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Prune old AMIs in every region
+        env:
+          KEEP: ${{ inputs.keep || '3' }}
+        run: |
+          [[ "$KEEP" =~ ^[0-9]+$ ]] && [ "$KEEP" -ge 1 ] || { echo "::error::keep must be a positive integer"; exit 1; }
+          args=(--keep "$KEEP")
+          [ "$APPLY" = true ] && args+=(--apply)
+          scripts/prune.sh "${args[@]}"
+
+  sweep-orphans:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_BUILD_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Remove CI leftovers older than 3h
+        run: |
+          args=()
+          [ "$APPLY" = true ] && args+=(--apply)
+          scripts/sweep-orphans.sh "${args[@]}"
