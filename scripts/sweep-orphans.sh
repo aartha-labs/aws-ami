@@ -1,0 +1,62 @@
+#!/bin/bash
+# Clean up CI resources left behind by cancelled or timed-out builds in the
+# build region. Dry run unless --apply.
+#
+#   scripts/sweep-orphans.sh [--apply] [--max-age-hours N] [--region R]
+#
+# Only touches resources CI creates: instances tagged sprintr:builder or
+# sprintr:smoke, packer_* key pairs, and security groups tagged
+# sprintr:builder. Everything must be older than --max-age-hours (default 3)
+# so running builds are never hit.
+set -euo pipefail
+
+apply=false
+max_age_hours=3
+region="${AWS_REGION:-us-east-1}"
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --apply) apply=true ;;
+        --max-age-hours) max_age_hours="$2"; shift ;;
+        --region) region="$2"; shift ;;
+        *) echo "unknown argument $1" >&2; exit 2 ;;
+    esac
+    shift
+done
+
+cutoff=$(date -u -d "-${max_age_hours} hours" +%Y-%m-%dT%H:%M:%S 2>/dev/null ||
+    date -u -v-"${max_age_hours}"H +%Y-%m-%dT%H:%M:%S)
+run() { echo "+ $*"; ${apply} && "$@"; return 0; }
+
+# --- Instances ------------------------------------------------------------------
+for key in sprintr:builder sprintr:smoke; do
+    ids=$(aws ec2 describe-instances --region "${region}" \
+        --filters "Name=tag-key,Values=${key}" Name=instance-state-name,Values=pending,running,stopping,stopped \
+        --query "Reservations[].Instances[?LaunchTime<'${cutoff}'].InstanceId" --output text)
+    for id in ${ids}; do
+        run aws ec2 terminate-instances --region "${region}" --instance-ids "${id}"
+    done
+done
+
+# --- Packer key pairs -------------------------------------------------------------
+keys=$(aws ec2 describe-key-pairs --region "${region}" --filters 'Name=key-name,Values=packer_*' \
+    --query "KeyPairs[?CreateTime<'${cutoff}'].KeyName" --output text)
+for k in ${keys}; do
+    run aws ec2 delete-key-pair --region "${region}" --key-name "${k}"
+done
+
+# --- Packer security groups (deletion fails harmlessly while still in use) ------
+sgs=$(aws ec2 describe-security-groups --region "${region}" --filters Name=tag-key,Values=sprintr:builder \
+    --query 'SecurityGroups[].GroupId' --output text)
+for sg in ${sgs}; do
+    in_use=$(aws ec2 describe-network-interfaces --region "${region}" --filters "Name=group-id,Values=${sg}" \
+        --query 'length(NetworkInterfaces)' --output text)
+    [ "${in_use}" = "0" ] || continue
+    if ${apply}; then
+        echo "+ aws ec2 delete-security-group --group-id ${sg}"
+        aws ec2 delete-security-group --region "${region}" --group-id "${sg}" || echo "  (skipped: ${sg} still referenced)"
+    else
+        echo "+ aws ec2 delete-security-group --group-id ${sg}"
+    fi
+done
+
+${apply} || echo "dry run; pass --apply to delete"

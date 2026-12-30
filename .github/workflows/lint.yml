@@ -1,0 +1,53 @@
+name: lint
+
+# No AWS credentials anywhere in this workflow: it runs on pull requests,
+# including from forks.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: hashicorp/setup-packer@ce93c3c08a6c2ff2275bf4b54ff0d9a75f6c9789 # v3.4.0
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: 1.14.x
+          terraform_wrapper: false
+      - name: Packer fmt/validate, shellcheck, secret lint, actionlint, terraform validate
+        run: make lint
+
+  distros:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.d.outputs.list }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: d
+        run: echo "list=$(find distros -name '*.pkrvars.hcl' -exec basename {} .pkrvars.hcl \; | sort | jq -Rcs 'split("\n") | map(select(. != ""))')" >> "$GITHUB_OUTPUT"
+
+  # Runs the bake provisioners in each distro's container image. Checks the
+  # bake only; cloud-init/sshd behavior is tested on real EC2 by build.yml.
+  simulate:
+    needs: distros
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: ${{ fromJSON(needs.distros.outputs.list) }}
+        arch: [x86_64, arm64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    name: simulate ${{ matrix.distro }} ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      # Matrix values come from PR-controlled file names: pass via env.
+      - env:
+          DISTRO: ${{ matrix.distro }}
+          ARCH: ${{ matrix.arch }}
+        run: scripts/simulate.sh "$DISTRO" "$ARCH"
