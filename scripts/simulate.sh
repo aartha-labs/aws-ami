@@ -37,7 +37,7 @@ docker run --rm --platform "${platform}" -v "${repo}:/repo:ro" \
     -e SOURCE_AMI=simulate -e BUILD_SHA=simulate -e BUILT_AT=simulate \
     "${image}" bash -c '
         set -e
-        for s in 10-base-packages 20-install-runner 30-os-tuning 40-manifest 80-validate; do
+        for s in 05-upgrade-packages 10-base-packages 20-install-runner 30-os-tuning 40-manifest 80-validate; do
             echo "::group::${s}"
             if ! bash "/repo/provision/${s}.sh" >"/tmp/${s}.log" 2>&1; then
                 echo "::endgroup::"

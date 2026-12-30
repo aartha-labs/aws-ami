@@ -1,7 +1,7 @@
 #!/bin/bash
 # Stop background package jobs from racing boot-time installs, and make sure
 # the kernel logs to the serial console EC2 captures.
-# Ephemeral runners get patched by the monthly rebuild, not in place.
+# Ephemeral runners get patched by rebuilding the image, not in place.
 set -euo pipefail
 
 if command -v apt-get >/dev/null 2>&1; then

@@ -12,9 +12,9 @@ on:
       arches:
         description: "Comma-separated arches (x86_64, arm64), or 'all'"
         default: all
-  schedule:
-    # Monthly rebuild picks up base AMI security patches.
-    - cron: "0 3 1 * *"
+  # No schedule: every published AMI costs snapshot storage in each region, so
+  # builds run only on demand. Builds apply all package updates, so dispatch
+  # this workflow to pick up security fixes.
   push:
     branches: [main]
     paths:

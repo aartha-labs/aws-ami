@@ -25,8 +25,10 @@ and runner download.
 The images deliberately do **not** create a `runner` user. User creation is
 left to the launch-time bootstrap, and bootstraps commonly run
 `useradd -m runner` under `set -e`, which a pre-existing user would break. On Ubuntu, `apt-daily`/`unattended-upgrades` are disabled so they
-cannot hold the dpkg lock during boot. Security patches arrive through the
-monthly rebuild instead.
+cannot hold the dpkg lock during boot. Security patches arrive by rebuilding
+instead: every build applies all available package updates on top of the
+newest base AMI (`provision/05-upgrade-packages.sh`), and builds only run on
+demand, so dispatch `build.yml` when fixes need to ship.
 
 AMI tags, which form the discovery contract:
 `sprintr:managed=true`, `sprintr:os`, `sprintr:os-version`, `sprintr:arch`,
@@ -101,7 +103,7 @@ Defenses, in order:
 | Workflow | Trigger | AWS role | What it does |
 |---|---|---|---|
 | `lint.yml` | PR, push | none | `make lint`; `simulate` matrix (6 distros × x86_64/arm64 runners) |
-| `build.yml` | dispatch, monthly, push to image files on `main` | build → publish | Steps below |
+| `build.yml` | dispatch, push to image files on `main` | build → publish | Steps below |
 | `runner-bump.yml` | daily | none | Opens a PR when actions/runner releases |
 | `prune.yml` | weekly | prune (`ami-maintenance`) + build | Keeps the newest 3 AMIs per os/version/arch per region, and sweeps CI leftovers older than 3h |
 

@@ -98,6 +98,7 @@ build {
     ]
     scripts = [
       "${local.repo_root}/provision/00-wait-cloud-init.sh",
+      "${local.repo_root}/provision/05-upgrade-packages.sh",
       "${local.repo_root}/provision/10-base-packages.sh",
       "${local.repo_root}/provision/20-install-runner.sh",
       "${local.repo_root}/provision/30-os-tuning.sh",
