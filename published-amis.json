@@ -1,0 +1,352 @@
+[
+  {
+    "region": "ap-south-1",
+    "ami": "ami-06bace02eeda9c98c",
+    "name": "sprintr-runner-al2023-2023-arm64-20261230-2",
+    "sprintr:os": "al2023",
+    "sprintr:os-version": "2023",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "ap-southeast-1",
+    "ami": "ami-0882b9d0ff10988d4",
+    "name": "sprintr-runner-al2023-2023-arm64-20261230-2",
+    "sprintr:os": "al2023",
+    "sprintr:os-version": "2023",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "eu-central-1",
+    "ami": "ami-055e7e63ba23e2813",
+    "name": "sprintr-runner-al2023-2023-arm64-20261230-2",
+    "sprintr:os": "al2023",
+    "sprintr:os-version": "2023",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "eu-west-1",
+    "ami": "ami-024e6489fa3344af7",
+    "name": "sprintr-runner-al2023-2023-arm64-20261230-2",
+    "sprintr:os": "al2023",
+    "sprintr:os-version": "2023",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "us-east-1",
+    "ami": "ami-08a952721e066265e",
+    "name": "sprintr-runner-al2023-2023-arm64-20261230-2",
+    "sprintr:os": "al2023",
+    "sprintr:os-version": "2023",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "us-east-2",
+    "ami": "ami-0c643457f9ee5be1a",
+    "name": "sprintr-runner-al2023-2023-arm64-20261230-2",
+    "sprintr:os": "al2023",
+    "sprintr:os-version": "2023",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "us-west-2",
+    "ami": "ami-080be1c537884c39f",
+    "name": "sprintr-runner-al2023-2023-arm64-20261230-2",
+    "sprintr:os": "al2023",
+    "sprintr:os-version": "2023",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "ap-south-1",
+    "ami": "ami-02e652a954fea6d86",
+    "name": "sprintr-runner-al2023-2023-x86_64-20261230-2",
+    "sprintr:os": "al2023",
+    "sprintr:os-version": "2023",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "ap-southeast-1",
+    "ami": "ami-0d2a2f02fb5ade17a",
+    "name": "sprintr-runner-al2023-2023-x86_64-20261230-2",
+    "sprintr:os": "al2023",
+    "sprintr:os-version": "2023",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "eu-central-1",
+    "ami": "ami-0dc66331bcb0e2da1",
+    "name": "sprintr-runner-al2023-2023-x86_64-20261230-2",
+    "sprintr:os": "al2023",
+    "sprintr:os-version": "2023",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "eu-west-1",
+    "ami": "ami-097c0dd81548fa2fb",
+    "name": "sprintr-runner-al2023-2023-x86_64-20261230-2",
+    "sprintr:os": "al2023",
+    "sprintr:os-version": "2023",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "us-east-1",
+    "ami": "ami-0a222a4bd2793071b",
+    "name": "sprintr-runner-al2023-2023-x86_64-20261230-2",
+    "sprintr:os": "al2023",
+    "sprintr:os-version": "2023",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "us-east-2",
+    "ami": "ami-024dd113c1b4a701c",
+    "name": "sprintr-runner-al2023-2023-x86_64-20261230-2",
+    "sprintr:os": "al2023",
+    "sprintr:os-version": "2023",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "us-west-2",
+    "ami": "ami-0b34903545ed7b799",
+    "name": "sprintr-runner-al2023-2023-x86_64-20261230-2",
+    "sprintr:os": "al2023",
+    "sprintr:os-version": "2023",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "ap-south-1",
+    "ami": "ami-0ad3b67b576a738de",
+    "name": "sprintr-runner-ubuntu-22.04-arm64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "22.04",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "ap-southeast-1",
+    "ami": "ami-01537086a5c862c9d",
+    "name": "sprintr-runner-ubuntu-22.04-arm64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "22.04",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "eu-central-1",
+    "ami": "ami-04f1e31667807b0c6",
+    "name": "sprintr-runner-ubuntu-22.04-arm64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "22.04",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "eu-west-1",
+    "ami": "ami-028c86e75c3c158b2",
+    "name": "sprintr-runner-ubuntu-22.04-arm64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "22.04",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "us-east-1",
+    "ami": "ami-0f0eea7ebb6e9dd23",
+    "name": "sprintr-runner-ubuntu-22.04-arm64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "22.04",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "us-east-2",
+    "ami": "ami-0a11732f9316b8cc1",
+    "name": "sprintr-runner-ubuntu-22.04-arm64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "22.04",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "us-west-2",
+    "ami": "ami-0adab73b46e37b7e5",
+    "name": "sprintr-runner-ubuntu-22.04-arm64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "22.04",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "ap-south-1",
+    "ami": "ami-0a2ab624f0d258062",
+    "name": "sprintr-runner-ubuntu-22.04-x86_64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "22.04",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "ap-southeast-1",
+    "ami": "ami-0da5e71b34fc36b10",
+    "name": "sprintr-runner-ubuntu-22.04-x86_64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "22.04",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "eu-central-1",
+    "ami": "ami-02ca635cd0dbfe089",
+    "name": "sprintr-runner-ubuntu-22.04-x86_64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "22.04",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "eu-west-1",
+    "ami": "ami-05d24b821f94ebaaa",
+    "name": "sprintr-runner-ubuntu-22.04-x86_64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "22.04",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "us-east-1",
+    "ami": "ami-0ce959c125645605e",
+    "name": "sprintr-runner-ubuntu-22.04-x86_64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "22.04",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "us-east-2",
+    "ami": "ami-07c86aac8a8af9f9d",
+    "name": "sprintr-runner-ubuntu-22.04-x86_64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "22.04",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "us-west-2",
+    "ami": "ami-0bc4d14977ccccd55",
+    "name": "sprintr-runner-ubuntu-22.04-x86_64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "22.04",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "ap-south-1",
+    "ami": "ami-04109ab820910dd7e",
+    "name": "sprintr-runner-ubuntu-26.04-x86_64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "26.04",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "ap-southeast-1",
+    "ami": "ami-0b000f14746028c69",
+    "name": "sprintr-runner-ubuntu-26.04-x86_64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "26.04",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "eu-central-1",
+    "ami": "ami-0386664bf90b34a77",
+    "name": "sprintr-runner-ubuntu-26.04-x86_64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "26.04",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "eu-west-1",
+    "ami": "ami-044de9f2f165fd538",
+    "name": "sprintr-runner-ubuntu-26.04-x86_64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "26.04",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "us-east-1",
+    "ami": "ami-0976335a24f5ec5ae",
+    "name": "sprintr-runner-ubuntu-26.04-x86_64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "26.04",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "us-east-2",
+    "ami": "ami-0f46190566b84df28",
+    "name": "sprintr-runner-ubuntu-26.04-x86_64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "26.04",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  },
+  {
+    "region": "us-west-2",
+    "ami": "ami-0f6169c1f9499c7f7",
+    "name": "sprintr-runner-ubuntu-26.04-x86_64-20261230-2",
+    "sprintr:os": "ubuntu",
+    "sprintr:os-version": "26.04",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.338.0",
+    "sprintr:ami-version": "20261230-2"
+  }
+]

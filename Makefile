@@ -52,7 +52,7 @@ fmt: ## Format Packer files
 	$(PACKER) fmt -recursive .
 
 .PHONY: lint
-lint: fmt-check validate shellcheck lint-secrets actionlint tf-validate ## All static checks
+lint: fmt-check validate shellcheck lint-secrets actionlint tf-validate ami-table-check ## All static checks
 
 .PHONY: fmt-check
 fmt-check:
@@ -82,6 +82,14 @@ tf-validate: ## terraform fmt + validate for terraform/ci (no backend)
 	$(TERRAFORM) -chdir=terraform/ci fmt -check
 	$(TERRAFORM) -chdir=terraform/ci init -backend=false -input=false >/dev/null
 	$(TERRAFORM) -chdir=terraform/ci validate
+
+.PHONY: ami-table
+ami-table: ## Re-render the README's published AMI tables from published-amis.json
+	scripts/render-ami-table.sh
+
+.PHONY: ami-table-check
+ami-table-check:
+	scripts/render-ami-table.sh --check
 
 .PHONY: simulate
 simulate: ## Run provisioners in a container (no AWS): make simulate DISTRO=al2023 ARCH=arm64

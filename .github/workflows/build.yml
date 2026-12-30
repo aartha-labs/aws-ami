@@ -194,23 +194,61 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: write
     steps:
+      # PRs opened with GITHUB_TOKEN do not trigger other workflows; an app
+      # token makes lint.yml run on the README PR. Falls back to GITHUB_TOKEN.
+      - id: app
+        if: vars.BOT_APP_ID != ''
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          token: ${{ steps.app.outputs.token || github.token }}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: promoted-*
           merge-multiple: true
       - name: Create release with published-amis.json
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           shopt -s nullglob
           files=(promoted-*.jsonl)
           if [ ${#files[@]} -eq 0 ]; then echo "nothing promoted"; exit 0; fi
-          cat "${files[@]}" | jq -s 'sort_by(."sprintr:os", ."sprintr:os-version", ."sprintr:arch", .region)' > published-amis.json
+          # Not the repo root: that published-amis.json is the README's
+          # running record, which the next step merges this run into.
+          mkdir -p release
+          cat "${files[@]}" | jq -s 'sort_by(."sprintr:os", ."sprintr:os-version", ."sprintr:arch", .region)' > release/published-amis.json
           version=$(jq -r .version runner-version.json)
           tag="r${version}-$(date -u +%Y%m%d-%H%M)"
-          notes=$(jq -r '.[] | "- \(."sprintr:os") \(."sprintr:os-version") \(."sprintr:arch") \(.region): `\(.ami)`"' published-amis.json)
-          gh release create "$tag" published-amis.json \
+          notes=$(jq -r '.[] | "- \(."sprintr:os") \(."sprintr:os-version") \(."sprintr:arch") \(.region): `\(.ami)`"' release/published-amis.json)
+          gh release create "$tag" release/published-amis.json \
             --title "AMIs for actions/runner ${version} ($(date -u +%Y-%m-%d))" \
             --notes "$notes"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Open PR updating the README's published AMIs
+        if: steps.release.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          scripts/render-ami-table.sh --merge release/published-amis.json
+          if git diff --quiet; then echo "README already lists these AMIs"; exit 0; fi
+          branch="amis/${TAG}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -am "Update published AMIs (${TAG})"
+          git push origin "$branch"
+          gh pr create --head "$branch" --title "Update published AMIs (${TAG})" --body "$(cat <<BODY
+          Updates the Published AMIs tables in the README and published-amis.json
+          with the AMIs from release [${TAG}](https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}).
+
+          Merging does not start a build.
+          BODY
+          )"

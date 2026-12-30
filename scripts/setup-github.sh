@@ -124,8 +124,13 @@ targets=$(gh api "repos/${repo}/rulesets/${ruleset_id}" --jq '.conditions.ref_na
 echo "ruleset main applied to the default branch"
 
 # Workflows declare their own permissions; anything that forgets gets read-only.
+# Actions may open PRs (runner-bump, the README AMI table); GitHub ties that to
+# approving them too, which grants nothing here since main needs 0 approvals.
 gh api -X PUT "repos/${repo}/actions/permissions/workflow" \
-    -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false
+    -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true
+# The org policy caps this silently: the PUT succeeds but the value stays false.
+[ "$(gh api "repos/${repo}/actions/permissions/workflow" --jq .can_approve_pull_request_reviews)" = true ] ||
+    echo "warning: Actions still cannot create PRs; enable 'Allow GitHub Actions to create and approve pull requests' for the ${repo%%/*} org first" >&2
 # Fork PRs only run after a maintainer approves them, not just first-timers'.
 gh api -X PUT "repos/${repo}/actions/permissions/fork-pr-contributor-approval" \
     -f approval_policy=all_external_contributors
