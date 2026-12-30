@@ -81,7 +81,12 @@ compgen -G '/etc/ssh/ssh_host_*' >/dev/null && fail "SSH host keys remain"
 [ -e /var/lib/cloud/instance ] && fail "cloud-init instance state remains"
 
 secret_re='AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|ghs_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{80,}|-----BEGIN ([A-Z]+ )?PRIVATE KEY-----'
-hits=$(grep -rIlE "${secret_re}" /root /home /etc /opt /var/lib /var/log /var/tmp /tmp 2>/dev/null)
+# /opt/actions-runner is skipped: it is the upstream release, sha256-verified
+# against GitHub's digest in 20-install-runner.sh, and its bundled npm docs
+# contain example private-key headers. Runner credential files there are still
+# caught by the filename check above.
+hits=$(find /root /home /etc /opt /var/lib /var/log /var/tmp /tmp -path /opt/actions-runner -prune \
+    -o -type f -print0 2>/dev/null | xargs -0 -r grep -IlE "${secret_re}" 2>/dev/null)
 [ -n "${hits}" ] && fail "secret-like content found in: ${hits}"
 
 leftover_tmp=$(find /tmp /var/tmp -mindepth 1 -not -name 'script_*.sh' 2>/dev/null)
