@@ -105,7 +105,7 @@ Defenses, in order:
 | `lint.yml` | PR, push | none | `make lint`; `simulate` matrix (6 distros × x86_64/arm64 runners) |
 | `build.yml` | dispatch, push to image files on `main` | build → publish | Steps below |
 | `runner-bump.yml` | daily | none | Opens a PR when actions/runner releases |
-| `prune.yml` | weekly | prune (`ami-maintenance`) + build | Keeps the newest 3 AMIs per os/version/arch per region, and sweeps CI leftovers older than 3h |
+| `prune.yml` | weekly | prune (`ami-maintenance`) + build | Keeps the newest 3 public AMIs per os/version/arch per region; an older one is deregistered 30 days after it drops out of the newest 3, so pinned ids keep working meanwhile. Unpublished AMIs go after 24 hours and never count towards the 3. Also sweeps CI leftovers older than 3h |
 
 `build.yml` runs:
 
