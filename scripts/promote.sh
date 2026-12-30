@@ -46,6 +46,17 @@ declare -A region_ami
 for r in ${regions}; do
     if [ "${r}" = "${src_region}" ]; then
         region_ami[${r}]="${ami}"
+        continue
+    fi
+    # AMI names are unique per region, so a copy left by an earlier failed
+    # promote would make copy-image fail. Reuse it; the steps below are
+    # idempotent and finish what that run started.
+    existing=$(aws ec2 describe-images --region "${r}" --owners self \
+        --filters "Name=name,Values=${name}" "Name=state,Values=pending,available" \
+        --query 'Images[0].ImageId' --output text)
+    if [ "${existing}" != "None" ] && [ -n "${existing}" ]; then
+        region_ami[${r}]="${existing}"
+        echo "reusing ${existing} in ${r} (copy of ${ami} from an earlier run)" >&2
     else
         region_ami[${r}]=$(aws ec2 copy-image --region "${r}" --source-region "${src_region}" \
             --source-image-id "${ami}" --name "${name}" --description "${description}" --copy-image-tags \
