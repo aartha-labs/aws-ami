@@ -1,9 +1,12 @@
 #!/bin/bash
+# Each OS branch below checks `cmd; if [ $? -eq 0 ]`; keep that form when
+# adding branches.
+# shellcheck disable=SC2181
 set -x
 
-user_id=`id -u`
+user_id=$(id -u)
 
-if [ $user_id -ne 0 ]; then
+if [ "$user_id" -ne 0 ]; then
     echo "Need to run with sudo privilege"
     exit 1
 fi
@@ -67,16 +70,17 @@ then
             fi
         fi
 
-        $apt_get update && $apt_get install -y libkrb5-3 zlib1g
-        if [ $? -ne 0 ]
+        $apt_get update && $apt_get install -y libkrb5-3 zlib1g ca-certificates curl tar gzip
+        rc=$?
+        if [ "$rc" -ne 0 ]
         then
-            echo "'$apt_get' failed with exit code '$?'"
+            echo "'$apt_get' failed with exit code '$rc'"
             print_errormessage
             exit 1
         fi
 
         apt_get_with_fallbacks() {
-            $apt_get install -y $1
+            $apt_get install -y "$1"
             fail=$?
             if [ $fail -eq 0 ]
             then
@@ -96,25 +100,28 @@ then
         }
 
         apt_get_with_fallbacks liblttng-ust1t64 liblttng-ust1 liblttng-ust0
-        if [ $? -ne 0 ]
+        rc=$?
+        if [ "$rc" -ne 0 ]
         then
-            echo "'$apt_get' failed with exit code '$?'"
+            echo "'$apt_get' failed with exit code '$rc'"
             print_errormessage
             exit 1
         fi
 
         apt_get_with_fallbacks libssl3t64$ libssl3$ libssl1.1$ libssl1.0.2$ libssl1.0.0$
-        if [ $? -ne 0 ]
+        rc=$?
+        if [ "$rc" -ne 0 ]
         then
-            echo "'$apt_get' failed with exit code '$?'"
+            echo "'$apt_get' failed with exit code '$rc'"
             print_errormessage
             exit 1
         fi
 
         apt_get_with_fallbacks libicu80 libicu79 libicu78 libicu77 libicu76 libicu75 libicu74 libicu73 libicu72 libicu71 libicu70 libicu69 libicu68 libicu67 libicu66 libicu65 libicu63 libicu60 libicu57 libicu55 libicu52
-        if [ $? -ne 0 ]
+        rc=$?
+        if [ "$rc" -ne 0 ]
         then
-            echo "'$apt_get' failed with exit code '$?'"
+            echo "'$apt_get' failed with exit code '$rc'"
             print_errormessage
             exit 1
         fi
@@ -132,10 +139,11 @@ then
             command -v dnf
             if [ $? -eq 0 ]
             then
-                dnf install -y lttng-ust openssl-libs krb5-libs zlib libicu
-                if [ $? -ne 0 ]
+                dnf install -y lttng-ust openssl-libs krb5-libs zlib libicu tar gzip
+                rc=$?
+                if [ "$rc" -ne 0 ]
                 then
-                    echo "'dnf' failed with exit code '$?'"
+                    echo "'dnf' failed with exit code '$rc'"
                     print_errormessage
                     exit 1
                 fi
@@ -156,10 +164,11 @@ then
                 then
                     crb_opt="--enablerepo=crb"
                 fi
-                yum install -y $crb_opt lttng-ust openssl-libs krb5-libs zlib libicu
-                if [ $? -ne 0 ]
+                yum install -y $crb_opt lttng-ust openssl-libs krb5-libs zlib libicu tar gzip
+                rc=$?
+                if [ "$rc" -ne 0 ]
                 then
-                    echo "'yum' failed with exit code '$?'"
+                    echo "'yum' failed with exit code '$rc'"
                     print_errormessage
                     exit 1
                 fi
@@ -173,20 +182,21 @@ then
         # we might on Amazon Linux or OpenSUSE
         OSTYPE=$(grep ID_LIKE /etc/os-release | cut -f2 -d=)
         OSID=$(grep "^ID=" /etc/os-release | cut -f2 -d=)
-        echo $OSTYPE
-        echo $OSID
+        echo "$OSTYPE"
+        echo "$OSID"
 
-        echo $OSID | grep "amzn"
+        echo "$OSID" | grep "amzn"
         if [ $? -eq 0 ]
         then
           echo "Amazon Linux"
           command -v dnf
             if [ $? -eq 0 ]
             then
-                dnf install -y lttng-ust openssl-libs krb5-libs zlib libicu
-                if [ $? -ne 0 ]
+                dnf install -y lttng-ust openssl-libs krb5-libs zlib libicu tar gzip
+                rc=$?
+                if [ "$rc" -ne 0 ]
                 then
-                    echo "'dnf' failed with exit code '$?'"
+                    echo "'dnf' failed with exit code '$rc'"
                     print_errormessage
                     exit 1
                 fi
@@ -196,17 +206,18 @@ then
                 exit 1
             fi
         else
-          echo $OSTYPE | grep "suse"
+          echo "$OSTYPE" | grep "suse"
           if [ $? -eq 0 ]
           then
               echo "The current OS is SUSE based"
               command -v zypper
               if [ $? -eq 0 ]
               then
-                  zypper -n install lttng-ust libopenssl1_1 krb5 zlib libicu60_2
-                  if [ $? -ne 0 ]
+                  zypper -n install lttng-ust libopenssl1_1 krb5 zlib libicu60_2 ca-certificates curl tar gzip
+                  rc=$?
+                  if [ "$rc" -ne 0 ]
                   then
-                      echo "'zypper' failed with exit code '$?'"
+                      echo "'zypper' failed with exit code '$rc'"
                       print_errormessage
                       exit 1
                   fi
@@ -236,9 +247,10 @@ then
         if [ $? -eq 0 ]
         then
             yum install -y openssl krb5-libs zlib
-            if [ $? -ne 0 ]
+            rc=$?
+            if [ "$rc" -ne 0 ]
             then
-                echo "'yum' failed with exit code '$?'"
+                echo "'yum' failed with exit code '$rc'"
                 print_rhel6errormessage
                 exit 1
             fi
