@@ -19,12 +19,18 @@ deprecate_at=$(date -u -d "+${deprecate_days} days" +%Y-%m-%dT%H:%M:%SZ 2>/dev/n
 
 src=$(aws ec2 describe-images --region "${src_region}" --image-ids "${ami}" --query 'Images[0]')
 name=$(jq -r .Name <<<"${src}")
-description=$(jq -r '.Description // ""' <<<"${src}")
 tags=$(jq -c '[.Tags[] | select(.Key | startswith("aws:") | not)]' <<<"${src}")
 [ "$(jq -r '[.Tags[] | select(.Key=="sprintr:managed")][0].Value' <<<"${src}")" = "true" ] || {
     echo "${ami} is not tagged sprintr:managed=true; refusing to publish" >&2
     exit 1
 }
+
+# Packer leaves the description unset (it would need ec2:ModifyImageAttribute,
+# which the build role lacks); set it here and carry it to every copy.
+tag() { jq -r --arg k "$1" '[.Tags[] | select(.Key == $k)][0].Value // "unknown"' <<<"${src}"; }
+description="Sprintr GitHub Actions runner $(tag sprintr:runner-version) on $(tag sprintr:os) $(tag sprintr:os-version) ($(tag sprintr:arch))"
+aws ec2 modify-image-attribute --region "${src_region}" --image-id "${ami}" \
+    --description "$(jq -nc --arg v "${description}" '{Value: $v}')"
 
 # Public sharing fails silently-ish when the account blocks it; check first.
 for r in ${regions}; do

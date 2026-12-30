@@ -17,6 +17,8 @@ runner_arch     = $(if $(filter arm64,$(1)),arm64,x64)
 runner_sha      = $(shell jq -r '.sha256["$(call runner_arch,$(1))"]' runner-version.json)
 GIT_SHA        := $(shell git rev-parse --short HEAD 2>/dev/null || echo local)
 BUILD_LOG       = build-$(DISTRO)-$(ARCH).log
+# Value of a top-level string setting in a distro var-file: $(call varfile_value,<distro>,<key>)
+varfile_value   = $(shell sed -nE 's/^$(2) *= *"(.*)"/\1/p' distros/$(1).pkrvars.hcl)
 
 packer_vars = -var-file=distros/$(1).pkrvars.hcl \
 	-var arch=$(2) \
@@ -35,8 +37,11 @@ init: ## Install Packer plugins
 	$(PACKER) init packer/
 
 .PHONY: build
-build: init ## Build one private AMI: make build DISTRO=ubuntu-24.04 ARCH=x86_64
-	$(PACKER) build -color=false $(call packer_vars,$(DISTRO),$(ARCH)) packer/ 2>&1 | tee $(BUILD_LOG)
+build: init ## Build one private AMI: make build DISTRO=ubuntu-24.04 ARCH=x86_64 [AMI_VERSION=20261230-1]
+	ami_version="$${AMI_VERSION:-$$(AWS_REGION=$(REGION) scripts/next-ami-version.sh \
+		$(call varfile_value,$(DISTRO),os_id) $(call varfile_value,$(DISTRO),os_version) $(ARCH))}"; \
+	echo "AMI version: $$ami_version"; \
+	$(PACKER) build -color=false $(call packer_vars,$(DISTRO),$(ARCH)) -var ami_version=$$ami_version packer/ 2>&1 | tee $(BUILD_LOG)
 
 .PHONY: smoke
 smoke: ## Boot-test an AMI: make smoke AMI=ami-... ARCH=x86_64 [BUILD_LOG=...]
@@ -57,7 +62,7 @@ fmt-check:
 validate: init ## packer validate every distro x arch
 	@for d in $(DISTROS); do for a in $(ARCHES); do \
 		echo "validate $$d $$a"; \
-		$(PACKER) validate $(call packer_vars,$$d,$$a) packer/ >/dev/null; \
+		$(PACKER) validate $(call packer_vars,$$d,$$a) -var ami_version=19700101-1 packer/ >/dev/null; \
 	done; done
 
 .PHONY: shellcheck

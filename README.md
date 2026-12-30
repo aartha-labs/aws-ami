@@ -31,8 +31,11 @@ weekly rebuild instead.
 AMI tags, which form the discovery contract:
 `sprintr:managed=true`, `sprintr:os`, `sprintr:os-version`, `sprintr:arch`,
 `sprintr:runner-version`, `sprintr:manifest-schema`, `sprintr:source-ami`,
-`sprintr:build-sha`. Names follow
-`sprintr-runner-<os>-<version>-<arch>-r<runner>-<timestamp>`.
+`sprintr:build-sha`, `sprintr:ami-version`. Names follow
+`sprintr-runner-<os>-<os-version>-<arch>-<YYYYMMDD>-<n>`, for example
+`sprintr-runner-al2023-2023-x86_64-20261230-1`. `scripts/next-ami-version.sh`
+picks `n` as one more than the highest number already used that day in any
+region in `regions.txt`; `make build AMI_VERSION=…` overrides it.
 
 ## Layout
 

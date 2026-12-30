@@ -16,11 +16,14 @@ resource "aws_iam_role" "build" {
 }
 
 data "aws_iam_policy_document" "build" {
+  # Everything stays in the build region except DescribeImages, which
+  # scripts/next-ami-version.sh needs in every published region so AMI names
+  # never clash with promoted copies.
   statement {
-    sid       = "StayInBuildRegion"
-    effect    = "Deny"
-    actions   = ["ec2:*"]
-    resources = ["*"]
+    sid         = "StayInBuildRegion"
+    effect      = "Deny"
+    not_actions = ["ec2:DescribeImages"]
+    resources   = ["*"]
     condition {
       test     = "StringNotEquals"
       variable = "aws:RequestedRegion"
@@ -101,6 +104,33 @@ data "aws_iam_policy_document" "build" {
   # image and its snapshots. Retagging existing instances or security groups
   # would let the role grant itself the sprintr:builder tag the statements
   # above rely on.
+  # Packer deregisters a half-built AMI and deletes its snapshots when a build
+  # fails after CreateImage. Allowed only for images CI created (launch tag
+  # sprintr:builder) that never got sprintr:managed, i.e. never finished, so
+  # finished and published AMIs stay out of reach. Also used by
+  # scripts/sweep-orphans.sh.
+  dynamic "statement" {
+    for_each = {
+      DeregisterUnfinishedImages = ["ec2:DeregisterImage", "arn:aws:ec2:${var.build_region}::image/*"]
+      DeleteUnfinishedSnapshots  = ["ec2:DeleteSnapshot", "arn:aws:ec2:${var.build_region}::snapshot/*"]
+    }
+    content {
+      sid       = statement.key
+      actions   = [statement.value[0]]
+      resources = [statement.value[1]]
+      condition {
+        test     = "StringLike"
+        variable = "aws:ResourceTag/sprintr:builder"
+        values   = ["*"]
+      }
+      condition {
+        test     = "Null"
+        variable = "aws:ResourceTag/sprintr:managed"
+        values   = ["true"]
+      }
+    }
+  }
+
   statement {
     sid       = "TagOnCreate"
     actions   = ["ec2:CreateTags"]
@@ -121,6 +151,8 @@ data "aws_iam_policy_document" "build" {
     }
   }
 
+  # sprintr:builder may only be set at creation (TagOnCreate): adding it later
+  # would let this role tag any image or snapshot into DeregisterUnfinished*.
   statement {
     sid     = "TagBakedImages"
     actions = ["ec2:CreateTags"]
@@ -128,6 +160,11 @@ data "aws_iam_policy_document" "build" {
       "arn:aws:ec2:${var.build_region}::image/*",
       "arn:aws:ec2:${var.build_region}::snapshot/*",
     ]
+    condition {
+      test     = "ForAllValues:StringNotEquals"
+      variable = "aws:TagKeys"
+      values   = ["sprintr:builder"]
+    }
   }
 
   # Packer's temporary key pairs are always named packer_<uuid>.

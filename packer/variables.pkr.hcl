@@ -61,6 +61,16 @@ variable "runner_sha256" {
   }
 }
 
+variable "ami_version" {
+  type        = string
+  description = "<YYYYMMDD>-<n> suffix of the AMI name; scripts/next-ami-version.sh picks the next free n."
+
+  validation {
+    condition     = can(regex("^[0-9]{8}-[0-9]+$", var.ami_version))
+    error_message = "The ami_version must look like 20261230-1."
+  }
+}
+
 variable "build_region" {
   type    = string
   default = "us-east-1"

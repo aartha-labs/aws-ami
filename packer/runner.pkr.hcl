@@ -1,7 +1,8 @@
 locals {
-  built_at  = timestamp()
-  stamp     = formatdate("YYYYMMDD-hhmmss", local.built_at)
-  ami_name  = "sprintr-runner-${var.os_id}-${var.os_version}-${var.arch}-r${var.runner_version}-${local.stamp}"
+  built_at = timestamp()
+  # <date>-<n>, computed by scripts/next-ami-version.sh so the name is unique
+  # across every region in regions.txt.
+  ami_name  = "sprintr-runner-${var.os_id}-${var.os_version}-${var.arch}-${var.ami_version}"
   repo_root = "${path.root}/.."
 
   # Discovery contract consumed by launch tooling, promote.sh and prune.sh.
@@ -13,6 +14,7 @@ locals {
     "sprintr:os-version"      = var.os_version
     "sprintr:arch"            = var.arch
     "sprintr:runner-version"  = var.runner_version
+    "sprintr:ami-version"     = var.ami_version
     "sprintr:manifest-schema" = "1"
     "sprintr:source-ami"      = "{{ .SourceAMI }}"
     "sprintr:source-ami-name" = "{{ .SourceAMIName }}"
@@ -58,13 +60,12 @@ source "amazon-ebs" "runner" {
     delete_on_termination = true
   }
 
-  ami_name        = local.ami_name
-  ami_description = "Sprintr GitHub Actions runner ${var.runner_version} on ${var.os_id} ${var.os_version} (${var.arch})"
-  ena_support     = true
-  sriov_support   = true
-  # imds_support is set by scripts/promote.sh: Packer applies it through
-  # ec2:ModifyImageAttribute, which the build role deliberately lacks so it
-  # can never make an image public.
+  ami_name      = local.ami_name
+  ena_support   = true
+  sriov_support = true
+  # ami_description and imds_support are set by scripts/promote.sh: Packer
+  # applies both through ec2:ModifyImageAttribute, which the build role
+  # deliberately lacks so it can never make an image public.
 
   # Public AMIs cannot have encrypted snapshots. The image stays private in the
   # build region until scripts/promote.sh copies it and opens it up.

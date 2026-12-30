@@ -5,9 +5,10 @@
 #   scripts/sweep-orphans.sh [--apply] [--max-age-hours N] [--region R]
 #
 # Only touches resources CI creates: instances tagged sprintr:builder or
-# sprintr:smoke, packer_* key pairs, and security groups tagged
-# sprintr:builder. Everything must be older than --max-age-hours (default 3)
-# so running builds are never hit.
+# sprintr:smoke, unfinished AMIs (tagged sprintr:builder but never
+# sprintr:managed) and their snapshots, packer_* key pairs, and security groups
+# tagged sprintr:builder. Everything must be older than --max-age-hours
+# (default 3) so running builds are never hit.
 set -euo pipefail
 
 apply=false
@@ -36,6 +37,24 @@ for key in sprintr:builder sprintr:smoke; do
         run aws ec2 terminate-instances --region "${region}" --instance-ids "${id}"
     done
 done
+
+# --- Unfinished AMIs ----------------------------------------------------------------
+# A build that fails after CreateImage can leave an AMI that only has Packer's
+# launch tags. Finished AMIs always carry sprintr:managed and are left alone.
+unfinished=$(aws ec2 describe-images --region "${region}" --owners self \
+    --filters Name=tag-key,Values=sprintr:builder --query Images --output json |
+    jq -c --arg cutoff "${cutoff}" '.[]
+        | select([.Tags[]?.Key] | index("sprintr:managed") | not)
+        | select(.CreationDate < $cutoff)
+        | {id: .ImageId, name: .Name, snapshots: [.BlockDeviceMappings[].Ebs.SnapshotId // empty]}')
+while read -r img; do
+    [ -n "${img}" ] || continue
+    echo "unfinished AMI $(jq -r .name <<<"${img}")"
+    run aws ec2 deregister-image --region "${region}" --image-id "$(jq -r .id <<<"${img}")"
+    for snap in $(jq -r '.snapshots[]' <<<"${img}"); do
+        run aws ec2 delete-snapshot --region "${region}" --snapshot-id "${snap}"
+    done
+done <<<"${unfinished}"
 
 # --- Packer key pairs -------------------------------------------------------------
 keys=$(aws ec2 describe-key-pairs --region "${region}" --filters 'Name=key-name,Values=packer_*' \
