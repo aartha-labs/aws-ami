@@ -119,7 +119,7 @@ Defenses, in order:
 
 | Role | Assumable from | Can |
 |---|---|---|
-| `sprintr-ami-build` | jobs on `main` / `ci/*` (no environment) | Build and smoke-test in us-east-1 only. Private AMIs; cannot share, copy or deregister |
+| `sprintr-ami-build` | jobs on `main` (no environment) | Build and smoke-test in us-east-1 only. Private AMIs; cannot share, copy or deregister |
 | `sprintr-ami-publish` | `public-ami` environment only (reviewed) | Copy, make public and deprecate. Only for images tagged `sprintr:managed=true` |
 | `sprintr-ami-prune` | `ami-maintenance` environment only | Deregister and delete snapshots of `sprintr:managed=true` images; cannot share |
 
@@ -136,6 +136,12 @@ Repository settings (set by `scripts/setup-github.sh`):
 | `AWS_BUILD_ROLE_ARN`, `AWS_PUBLISH_ROLE_ARN`, `AWS_PRUNE_ROLE_ARN` | variable | Terraform outputs |
 | `PRUNE_ENABLED` | variable | `true` lets scheduled prune/sweep delete |
 | `BOT_APP_ID` + `BOT_APP_PRIVATE_KEY` | variable + secret | Optional GitHub App; bump PRs it opens trigger lint |
+
+The script also sets these repository settings:
+- The `main` ruleset: no deletion or force-push, and changes go through a PR. Admins can bypass it.
+- A read-only default `GITHUB_TOKEN`.
+- Approval required for every external contributor's fork PR.
+- Required SHA pinning for actions.
 
 ## One-time setup
 

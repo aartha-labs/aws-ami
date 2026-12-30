@@ -11,6 +11,9 @@
 #                     role from it; that role can delete but never share.
 # Sets repository variables AWS_BUILD_ROLE_ARN, AWS_PUBLISH_ROLE_ARN and
 # AWS_PRUNE_ROLE_ARN.
+# Hardens the repo: a "main" ruleset on the default branch (no deletion or
+# force-push, PRs required, admins bypass), a read-only default GITHUB_TOKEN,
+# approval for every external contributor's fork PR, and required SHA pinning.
 #
 # Role ARNs: taken from the environment variables of the same name when set
 # (e.g. copied from the Terraform Cloud run outputs); otherwise looked up with
@@ -86,6 +89,50 @@ for env in public-ami ami-maintenance; do
 done
 grep -q required_reviewers <<<"${rules}" || { echo "error: public-ami has no required reviewers (rules: ${rules:-none})" >&2; exit 1; }
 echo "verified: public-ami requires reviewers; both environments are main-only"
+
+# Default branch: no deletion or force-push, changes via PR. Admins (repository
+# role 5) bypass, so a solo maintainer can still push. Zero approvals because
+# nobody can approve their own PR.
+ruleset_body=$(jq -n '{
+    name: "main", target: "branch", enforcement: "active",
+    conditions: {ref_name: {include: ["~DEFAULT_BRANCH"], exclude: []}},
+    bypass_actors: [
+        {actor_id: 1, actor_type: "OrganizationAdmin", bypass_mode: "always"},
+        {actor_id: 5, actor_type: "RepositoryRole", bypass_mode: "always"}
+    ],
+    rules: [
+        {type: "deletion"},
+        {type: "non_fast_forward"},
+        {type: "pull_request", parameters: {
+            required_approving_review_count: 0,
+            dismiss_stale_reviews_on_push: false,
+            require_code_owner_review: false,
+            require_last_push_approval: false,
+            required_review_thread_resolution: false
+        }}
+    ]
+}')
+ruleset_id=$(gh api "repos/${repo}/rulesets" --jq '.[] | select(.name == "main" and .source_type == "Repository") | .id')
+if [ -n "${ruleset_id}" ]; then
+    gh api -X PUT "repos/${repo}/rulesets/${ruleset_id}" --input - <<<"${ruleset_body}" >/dev/null
+else
+    ruleset_id=$(gh api -X POST "repos/${repo}/rulesets" --input - <<<"${ruleset_body}" --jq .id)
+fi
+# An empty include targets no branch at all and silently protects nothing.
+targets=$(gh api "repos/${repo}/rulesets/${ruleset_id}" --jq '.conditions.ref_name.include | length')
+[ "${targets}" -gt 0 ] || { echo "error: ruleset main targets no branch" >&2; exit 1; }
+echo "ruleset main applied to the default branch"
+
+# Workflows declare their own permissions; anything that forgets gets read-only.
+gh api -X PUT "repos/${repo}/actions/permissions/workflow" \
+    -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false
+# Fork PRs only run after a maintainer approves them, not just first-timers'.
+gh api -X PUT "repos/${repo}/actions/permissions/fork-pr-contributor-approval" \
+    -f approval_policy=all_external_contributors
+# Every action is pinned to a commit SHA; make GitHub enforce it.
+gh api -X PUT "repos/${repo}/actions/permissions" \
+    -F enabled=true -f allowed_actions=all -F sha_pinning_required=true
+echo "actions hardened: read-only default token, fork PRs need approval, SHA pinning required"
 
 gh variable set AWS_BUILD_ROLE_ARN --repo "${repo}" --body "${build_arn}"
 gh variable set AWS_PUBLISH_ROLE_ARN --repo "${repo}" --body "${publish_arn}"

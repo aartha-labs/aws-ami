@@ -7,11 +7,9 @@ resource "aws_iam_openid_connect_provider" "github" {
 
 data "aws_iam_policy_document" "trust" {
   for_each = {
-    # Plain jobs on main (and ci/* test branches): builds, smoke tests, sweeps.
-    build = [
-      "${var.github_oidc_sub_prefix}:ref:refs/heads/main",
-      "${var.github_oidc_sub_prefix}:ref:refs/heads/ci/*",
-    ]
+    # Plain jobs on main: builds, smoke tests, sweeps. No other branch, so
+    # nobody can push a branch with an edited workflow and get credentials.
+    build = ["${var.github_oidc_sub_prefix}:ref:refs/heads/main"]
     # Only jobs in the public-ami environment, which requires a reviewer, so
     # nothing becomes public without a human approving the run.
     publish = ["${var.github_oidc_sub_prefix}:environment:public-ami"]
