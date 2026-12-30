@@ -18,10 +18,14 @@ if systemctl list-unit-files dnf-makecache.timer >/dev/null 2>&1; then
     systemctl disable --now dnf-makecache.timer || true
 fi
 
-# CentOS Stream 9 aarch64 boots without a serial console, so EC2's console
-# output (and the smoke test, which reads it) gets nothing. Containers in
+# The last console= is /dev/console. CentOS Stream 9 aarch64 ships
+# "console=ttyS0,115200n8 console=tty0", so /dev/console is the screen and
+# EC2's console output (which the smoke test reads) stays empty. Make the
+# serial port the only console there; grubby replaces existing console= args.
+# Images already ending in console=ttyS0 are untouched, and containers in
 # simulate have no boot entries, so they skip this.
+last_console=$(grep -o 'console=[^ ]*' /proc/cmdline | tail -n1 || true)
 if command -v grubby >/dev/null 2>&1 && [ -d /boot/loader/entries ] &&
-    ! grep -q 'console=ttyS0' /proc/cmdline; then
-    grubby --update-kernel=ALL --args="console=tty0 console=ttyS0,115200n8 earlycon"
+    [[ "${last_console}" != console=ttyS0* ]]; then
+    grubby --update-kernel=ALL --args="console=ttyS0,115200n8"
 fi
