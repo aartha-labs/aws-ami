@@ -148,7 +148,15 @@ then
             command -v yum
             if [ $? -eq 0 ]
             then
-                yum install -y lttng-ust openssl-libs krb5-libs zlib libicu
+                # On CentOS Stream 10 aarch64, lttng-ust is in CRB rather than
+                # AppStream. Enable CRB for this install only, when the repo
+                # exists, so the image's repo configuration stays as shipped.
+                crb_opt=""
+                if yum -q repolist --all 2>/dev/null | awk '{print $1}' | grep -qx crb
+                then
+                    crb_opt="--enablerepo=crb"
+                fi
+                yum install -y $crb_opt lttng-ust openssl-libs krb5-libs zlib libicu
                 if [ $? -ne 0 ]
                 then
                     echo "'yum' failed with exit code '$?'"
