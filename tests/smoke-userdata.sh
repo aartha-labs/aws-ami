@@ -33,7 +33,11 @@ no_stale_tmp() {
     # Anything in tmp older than this boot came from the build.
     [ -z "$(find /tmp /var/tmp -mindepth 1 ! -newermt "@${boot_epoch}" 2>/dev/null)" ]
 }
-single_boot_journal() { [ "$(journalctl --list-boots --no-pager 2>/dev/null | grep -c .)" -le 1 ]; }
+single_boot_journal() {
+    # Any entry from an earlier boot means the build's journal survived. Asking
+    # for boot -1 avoids parsing --list-boots, which gained a header in systemd 252.
+    ! journalctl -b -1 -q -n 1 --no-pager >/dev/null 2>&1
+}
 single_cloud_init_run() { [ "$(grep -c "running 'init-local'" /var/log/cloud-init.log 2>/dev/null)" -le 1 ]; }
 manifest_present() { grep -q '"schema": 1' /etc/sprintr/ami-manifest.json; }
 
