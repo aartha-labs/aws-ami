@@ -211,6 +211,146 @@
   },
   {
     "region": "ap-south-1",
+    "ami": "ami-030852b5c8377df89",
+    "name": "sprintr-runner-centos-stream-10-x86_64-20261230-1",
+    "sprintr:os": "centos-stream",
+    "sprintr:os-version": "10",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.339.1",
+    "sprintr:ami-version": "20261230-1"
+  },
+  {
+    "region": "ap-southeast-1",
+    "ami": "ami-085ad692e247dcc21",
+    "name": "sprintr-runner-centos-stream-10-x86_64-20261230-1",
+    "sprintr:os": "centos-stream",
+    "sprintr:os-version": "10",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.339.1",
+    "sprintr:ami-version": "20261230-1"
+  },
+  {
+    "region": "eu-central-1",
+    "ami": "ami-00fb211dfe25c34ff",
+    "name": "sprintr-runner-centos-stream-10-x86_64-20261230-1",
+    "sprintr:os": "centos-stream",
+    "sprintr:os-version": "10",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.339.1",
+    "sprintr:ami-version": "20261230-1"
+  },
+  {
+    "region": "eu-west-1",
+    "ami": "ami-0536033f5aecadb9b",
+    "name": "sprintr-runner-centos-stream-10-x86_64-20261230-1",
+    "sprintr:os": "centos-stream",
+    "sprintr:os-version": "10",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.339.1",
+    "sprintr:ami-version": "20261230-1"
+  },
+  {
+    "region": "us-east-1",
+    "ami": "ami-0e438da943f7160e9",
+    "name": "sprintr-runner-centos-stream-10-x86_64-20261230-1",
+    "sprintr:os": "centos-stream",
+    "sprintr:os-version": "10",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.339.1",
+    "sprintr:ami-version": "20261230-1"
+  },
+  {
+    "region": "us-east-2",
+    "ami": "ami-07fd11950c5f9490b",
+    "name": "sprintr-runner-centos-stream-10-x86_64-20261230-1",
+    "sprintr:os": "centos-stream",
+    "sprintr:os-version": "10",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.339.1",
+    "sprintr:ami-version": "20261230-1"
+  },
+  {
+    "region": "us-west-2",
+    "ami": "ami-0ec0e583b1a67dde0",
+    "name": "sprintr-runner-centos-stream-10-x86_64-20261230-1",
+    "sprintr:os": "centos-stream",
+    "sprintr:os-version": "10",
+    "sprintr:arch": "x86_64",
+    "sprintr:runner-version": "2.339.1",
+    "sprintr:ami-version": "20261230-1"
+  },
+  {
+    "region": "ap-south-1",
+    "ami": "ami-06c877a819fb2046e",
+    "name": "sprintr-runner-centos-stream-9-arm64-20261230-1",
+    "sprintr:os": "centos-stream",
+    "sprintr:os-version": "9",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.339.1",
+    "sprintr:ami-version": "20261230-1"
+  },
+  {
+    "region": "ap-southeast-1",
+    "ami": "ami-0b2a8344ae626726c",
+    "name": "sprintr-runner-centos-stream-9-arm64-20261230-1",
+    "sprintr:os": "centos-stream",
+    "sprintr:os-version": "9",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.339.1",
+    "sprintr:ami-version": "20261230-1"
+  },
+  {
+    "region": "eu-central-1",
+    "ami": "ami-03d48129cd5bff10f",
+    "name": "sprintr-runner-centos-stream-9-arm64-20261230-1",
+    "sprintr:os": "centos-stream",
+    "sprintr:os-version": "9",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.339.1",
+    "sprintr:ami-version": "20261230-1"
+  },
+  {
+    "region": "eu-west-1",
+    "ami": "ami-0d5331155cd8dcbf5",
+    "name": "sprintr-runner-centos-stream-9-arm64-20261230-1",
+    "sprintr:os": "centos-stream",
+    "sprintr:os-version": "9",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.339.1",
+    "sprintr:ami-version": "20261230-1"
+  },
+  {
+    "region": "us-east-1",
+    "ami": "ami-01c204e9b0ffa54df",
+    "name": "sprintr-runner-centos-stream-9-arm64-20261230-1",
+    "sprintr:os": "centos-stream",
+    "sprintr:os-version": "9",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.339.1",
+    "sprintr:ami-version": "20261230-1"
+  },
+  {
+    "region": "us-east-2",
+    "ami": "ami-0f1ce9fc45fa0048f",
+    "name": "sprintr-runner-centos-stream-9-arm64-20261230-1",
+    "sprintr:os": "centos-stream",
+    "sprintr:os-version": "9",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.339.1",
+    "sprintr:ami-version": "20261230-1"
+  },
+  {
+    "region": "us-west-2",
+    "ami": "ami-0ac3fa99079604ab0",
+    "name": "sprintr-runner-centos-stream-9-arm64-20261230-1",
+    "sprintr:os": "centos-stream",
+    "sprintr:os-version": "9",
+    "sprintr:arch": "arm64",
+    "sprintr:runner-version": "2.339.1",
+    "sprintr:ami-version": "20261230-1"
+  },
+  {
+    "region": "ap-south-1",
     "ami": "ami-0c28714986a51c648",
     "name": "sprintr-runner-centos-stream-9-x86_64-20261230-3",
     "sprintr:os": "centos-stream",
