@@ -187,30 +187,31 @@ then
                 print_errormessage
                 exit 1
             fi
-        fi
-        echo $OSTYPE | grep "suse"
-        if [ $? -eq 0 ]
-        then
-            echo "The current OS is SUSE based"
-            command -v zypper
-            if [ $? -eq 0 ]
-            then
-                zypper -n install lttng-ust libopenssl1_1 krb5 zlib libicu60_2
-                if [ $? -ne 0 ]
-                then
-                    echo "'zypper' failed with exit code '$?'"
-                    print_errormessage
-                    exit 1
-                fi
-            else
-                echo "Can not find 'zypper'"
-                print_errormessage
-                exit 1
-            fi
         else
-            echo "Can't detect current OS type based on /etc/os-release."
-            print_errormessage
-            exit 1
+          echo $OSTYPE | grep "suse"
+          if [ $? -eq 0 ]
+          then
+              echo "The current OS is SUSE based"
+              command -v zypper
+              if [ $? -eq 0 ]
+              then
+                  zypper -n install lttng-ust libopenssl1_1 krb5 zlib libicu60_2
+                  if [ $? -ne 0 ]
+                  then
+                      echo "'zypper' failed with exit code '$?'"
+                      print_errormessage
+                      exit 1
+                  fi
+              else
+                  echo "Can not find 'zypper'"
+                  print_errormessage
+                  exit 1
+              fi
+          else
+              echo "Can't detect current OS type based on /etc/os-release."
+              print_errormessage
+              exit 1
+          fi
         fi
     fi
 elif [ -e /etc/redhat-release ]
