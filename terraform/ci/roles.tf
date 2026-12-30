@@ -231,6 +231,20 @@ data "aws_iam_policy_document" "publish" {
     resources = ["*"]
   }
 
+  # --copy-image-tags tags the new copy as it is created, before it carries
+  # sprintr:managed, so PublishManagedImages cannot cover it. Allow CreateTags
+  # on images only as part of CopyImage.
+  statement {
+    sid       = "TagImageCopies"
+    actions   = ["ec2:CreateTags"]
+    resources = ["arn:aws:ec2:*::image/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "ec2:CreateAction"
+      values   = ["CopyImage"]
+    }
+  }
+
   statement {
     sid = "PublishManagedImages"
     actions = [
