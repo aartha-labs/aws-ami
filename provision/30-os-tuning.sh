@@ -1,6 +1,7 @@
 #!/bin/bash
-# Stop background package jobs from racing boot-time installs.
-# Ephemeral runners get patched by the weekly rebuild, not in place.
+# Stop background package jobs from racing boot-time installs, and make sure
+# the kernel logs to the serial console EC2 captures.
+# Ephemeral runners get patched by the monthly rebuild, not in place.
 set -euo pipefail
 
 if command -v apt-get >/dev/null 2>&1; then
@@ -15,4 +16,12 @@ fi
 
 if systemctl list-unit-files dnf-makecache.timer >/dev/null 2>&1; then
     systemctl disable --now dnf-makecache.timer || true
+fi
+
+# CentOS Stream 9 aarch64 boots without a serial console, so EC2's console
+# output (and the smoke test, which reads it) gets nothing. Containers in
+# simulate have no boot entries, so they skip this.
+if command -v grubby >/dev/null 2>&1 && [ -d /boot/loader/entries ] &&
+    ! grep -q 'console=ttyS0' /proc/cmdline; then
+    grubby --update-kernel=ALL --args="console=tty0 console=ttyS0,115200n8 earlycon"
 fi
