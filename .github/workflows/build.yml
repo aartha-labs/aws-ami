@@ -13,8 +13,8 @@ on:
         description: "Comma-separated arches (x86_64, arm64), or 'all'"
         default: all
   schedule:
-    # Weekly rebuild picks up base AMI security patches.
-    - cron: "0 3 * * 1"
+    # Monthly rebuild picks up base AMI security patches.
+    - cron: "0 3 1 * *"
   push:
     branches: [main]
     paths:
