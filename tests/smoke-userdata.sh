@@ -30,8 +30,15 @@ no_authorized_keys() {
 host_keys_present() { compgen -G '/etc/ssh/ssh_host_*_key' >/dev/null; }
 machine_id_present() { [ -s /etc/machine-id ]; }
 no_stale_tmp() {
-    # Anything in tmp older than this boot came from the build.
-    [ -z "$(find /tmp /var/tmp -mindepth 1 ! -newermt "@${boot_epoch}" 2>/dev/null)" ]
+    # Anything in tmp older than this boot came from the build. Allow 2 minutes
+    # of slack: boot_epoch is rounded to whole seconds and chrony may step the
+    # clock early in boot, while real build leftovers are older by at least
+    # the time it takes to create the AMI.
+    local stale
+    stale=$(find /tmp /var/tmp -mindepth 1 ! -newermt "@$((boot_epoch - 120))" 2>/dev/null)
+    [ -z "${stale}" ] && return 0
+    while read -r f; do out "SPRINTR_SMOKE STALE ${f}"; done <<<"${stale}"
+    return 1
 }
 single_boot_journal() {
     # Every journal entry must come from this boot; any other boot ID means the
