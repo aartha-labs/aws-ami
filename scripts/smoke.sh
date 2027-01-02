@@ -30,7 +30,7 @@ iid=$(aws ec2 run-instances --region "${region}" \
     --user-data "file://${repo}/tests/smoke-userdata.sh" \
     --metadata-options HttpTokens=required,HttpEndpoint=enabled \
     --instance-initiated-shutdown-behavior terminate \
-    --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=sprintr-ami-smoke-${ami}},{Key=sprintr:smoke,Value=true}]" \
+    --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=gitsnap-ami-smoke-${ami}},{Key=gitsnap:smoke,Value=true}]" \
     --query 'Instances[0].InstanceId' --output text)
 echo "launched ${iid} (${itype}) from ${ami}"
 # shellcheck disable=SC2329 # invoked via trap
@@ -44,25 +44,25 @@ deadline=$((SECONDS + timeout_secs))
 while [ "${SECONDS}" -lt "${deadline}" ]; do
     console=$(aws ec2 get-console-output --region "${region}" --instance-id "${iid}" --latest \
         --query Output --output text 2>/dev/null | tr -d '\r' || true)
-    if grep -qE 'SPRINTR_SMOKE_(OK|FAILED)' <<<"${console}"; then
+    if grep -qE 'GITSNAP_SMOKE_(OK|FAILED)' <<<"${console}"; then
         break
     fi
     sleep 20
 done
 
-grep -E 'SPRINTR_(SMOKE|BOOT)' <<<"${console}" || true
+grep -E 'GITSNAP_(SMOKE|BOOT)' <<<"${console}" || true
 
 failures=0
-if ! grep -q 'SPRINTR_SMOKE_OK' <<<"${console}"; then
-    echo "smoke test did not report SPRINTR_SMOKE_OK" >&2
+if ! grep -q 'GITSNAP_SMOKE_OK' <<<"${console}"; then
+    echo "smoke test did not report GITSNAP_SMOKE_OK" >&2
     failures=$((failures + 1))
 fi
 
 if [ -n "${build_log}" ]; then
-    build_keys=$(grep -oE 'SPRINTR_BUILD_HOSTKEY [^ ]+' "${build_log}" | awk '{print $2}' | sort -u)
-    boot_keys=$(grep -oE 'SPRINTR_BOOT_HOSTKEY [^ ]+' <<<"${console}" | awk '{print $2}' | sort -u)
-    build_mid=$(grep -oE 'SPRINTR_BUILD_MACHINE_ID [0-9a-f]+' "${build_log}" | awk '{print $2}' | tail -n1)
-    boot_mid=$(grep -oE 'SPRINTR_BOOT_MACHINE_ID [0-9a-f]+' <<<"${console}" | awk '{print $2}' | tail -n1)
+    build_keys=$(grep -oE 'GITSNAP_BUILD_HOSTKEY [^ ]+' "${build_log}" | awk '{print $2}' | sort -u)
+    boot_keys=$(grep -oE 'GITSNAP_BOOT_HOSTKEY [^ ]+' <<<"${console}" | awk '{print $2}' | sort -u)
+    build_mid=$(grep -oE 'GITSNAP_BUILD_MACHINE_ID [0-9a-f]+' "${build_log}" | awk '{print $2}' | tail -n1)
+    boot_mid=$(grep -oE 'GITSNAP_BOOT_MACHINE_ID [0-9a-f]+' <<<"${console}" | awk '{print $2}' | tail -n1)
 
     if [ -z "${build_keys}" ] || [ -z "${boot_keys}" ]; then
         echo "could not read host key fingerprints from build log and console" >&2

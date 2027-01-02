@@ -2,23 +2,23 @@ locals {
   built_at = timestamp()
   # <date>-<n>, computed by scripts/next-ami-version.sh so the name is unique
   # across every region in regions.txt.
-  ami_name  = "sprintr-runner-${var.os_id}-${var.os_version}-${var.arch}-${var.ami_version}"
+  ami_name  = "gitsnap-runner-${var.os_id}-${var.os_version}-${var.arch}-${var.ami_version}"
   repo_root = "${path.root}/.."
 
   # Discovery contract consumed by launch tooling, promote.sh and prune.sh.
-  # Bump sprintr:manifest-schema when /etc/sprintr/ami-manifest.json changes shape.
+  # Bump gitsnap:manifest-schema when /etc/gitsnap/ami-manifest.json changes shape.
   image_tags = {
     "Name"                    = local.ami_name
-    "sprintr:managed"         = "true"
-    "sprintr:os"              = var.os_id
-    "sprintr:os-version"      = var.os_version
-    "sprintr:arch"            = var.arch
-    "sprintr:runner-version"  = var.runner_version
-    "sprintr:ami-version"     = var.ami_version
-    "sprintr:manifest-schema" = "1"
-    "sprintr:source-ami"      = "{{ .SourceAMI }}"
-    "sprintr:source-ami-name" = "{{ .SourceAMIName }}"
-    "sprintr:build-sha"       = var.git_sha
+    "gitsnap:managed"         = "true"
+    "gitsnap:os"              = var.os_id
+    "gitsnap:os-version"      = var.os_version
+    "gitsnap:arch"            = var.arch
+    "gitsnap:runner-version"  = var.runner_version
+    "gitsnap:ami-version"     = var.ami_version
+    "gitsnap:manifest-schema" = "1"
+    "gitsnap:source-ami"      = "{{ .SourceAMI }}"
+    "gitsnap:source-ami-name" = "{{ .SourceAMIName }}"
+    "gitsnap:build-sha"       = var.git_sha
   }
 }
 
@@ -76,7 +76,7 @@ source "amazon-ebs" "runner" {
   snapshot_tags = local.image_tags
   run_tags = {
     "Name"            = "packer-${local.ami_name}"
-    "sprintr:builder" = "packer"
+    "gitsnap:builder" = "packer"
   }
 }
 

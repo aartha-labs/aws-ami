@@ -11,16 +11,16 @@ out() { echo "$*" | tee /dev/console; }
 check() {
     local name="$1"
     shift
-    if "$@"; then out "SPRINTR_SMOKE PASS ${name}"; else out "SPRINTR_SMOKE FAIL ${name}"; failures=$((failures + 1)); fi
+    if "$@"; then out "GITSNAP_SMOKE PASS ${name}"; else out "GITSNAP_SMOKE FAIL ${name}"; failures=$((failures + 1)); fi
 }
 
 boot_epoch=$(($(date +%s) - $(cut -d. -f1 /proc/uptime)))
 
 # --- Identities must be regenerated (CI compares with the build's values) ---
 for k in /etc/ssh/ssh_host_*_key.pub; do
-    [ -e "${k}" ] && out "SPRINTR_BOOT_HOSTKEY $(ssh-keygen -lf "${k}" | awk '{print $2}')"
+    [ -e "${k}" ] && out "GITSNAP_BOOT_HOSTKEY $(ssh-keygen -lf "${k}" | awk '{print $2}')"
 done
-out "SPRINTR_BOOT_MACHINE_ID $(cat /etc/machine-id)"
+out "GITSNAP_BOOT_MACHINE_ID $(cat /etc/machine-id)"
 
 # --- Leftover audit on the real artifact ---------------------------------------
 no_authorized_keys() {
@@ -37,7 +37,7 @@ no_stale_tmp() {
     local stale
     stale=$(find /tmp /var/tmp -mindepth 1 ! -newermt "@$((boot_epoch - 120))" 2>/dev/null)
     [ -z "${stale}" ] && return 0
-    while read -r f; do out "SPRINTR_SMOKE STALE ${f}"; done <<<"${stale}"
+    while read -r f; do out "GITSNAP_SMOKE STALE ${f}"; done <<<"${stale}"
     return 1
 }
 single_boot_journal() {
@@ -50,7 +50,7 @@ single_boot_journal() {
     [ -z "${others}" ]
 }
 single_cloud_init_run() { [ "$(grep -c "running 'init-local'" /var/log/cloud-init.log 2>/dev/null)" -le 1 ]; }
-manifest_present() { grep -q '"schema": 1' /etc/sprintr/ami-manifest.json; }
+manifest_present() { grep -q '"schema": 1' /etc/gitsnap/ami-manifest.json; }
 
 check no-authorized-keys no_authorized_keys
 check host-keys-regenerated host_keys_present
@@ -67,13 +67,13 @@ runner_flow() {
         cp -a /opt/actions-runner/current/. /home/runner/runner/ &&
         chown -R runner /home/runner/runner &&
         [ "$(sudo -u runner /home/runner/runner/bin/Runner.Listener --version | tr -d '\r' | tail -n1)" \
-            = "$(sed -n 's/.*"runner_version": "\(.*\)".*/\1/p' /etc/sprintr/ami-manifest.json)" ]
+            = "$(sed -n 's/.*"runner_version": "\(.*\)".*/\1/p' /etc/gitsnap/ami-manifest.json)" ]
 }
 check runner-flow runner_flow
 
-out "SPRINTR_SMOKE_SECONDS_SINCE_BOOT $(cut -d. -f1 /proc/uptime)"
+out "GITSNAP_SMOKE_SECONDS_SINCE_BOOT $(cut -d. -f1 /proc/uptime)"
 if [ "${failures}" -eq 0 ]; then
-    out "SPRINTR_SMOKE_OK"
+    out "GITSNAP_SMOKE_OK"
 else
-    out "SPRINTR_SMOKE_FAILED ${failures}"
+    out "GITSNAP_SMOKE_FAILED ${failures}"
 fi

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Print the next free "<YYYYMMDD>-<n>" for an AMI name
-# sprintr-runner-<os_id>-<os_version>-<arch>-<YYYYMMDD>-<n>.
+# gitsnap-runner-<os_id>-<os_version>-<arch>-<YYYYMMDD>-<n>.
 #
 #   scripts/next-ami-version.sh <os_id> <os_version> <arch>
 #
@@ -18,7 +18,7 @@ build_region="${AWS_REGION:-us-east-1}"
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 
 date_part="${AMI_DATE:-$(date -u +%Y%m%d)}"
-prefix="sprintr-runner-${os_id}-${os_version}-${arch}-${date_part}-"
+prefix="gitsnap-runner-${os_id}-${os_version}-${arch}-${date_part}-"
 
 # Highest numeric suffix among names read from stdin; 0 when there are none.
 max_suffix() {

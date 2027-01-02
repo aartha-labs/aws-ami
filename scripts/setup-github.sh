@@ -22,7 +22,7 @@
 set -euo pipefail
 
 [ $# -ge 1 ] || { echo "usage: $0 <reviewer-login>..." >&2; exit 2; }
-repo="${GITHUB_REPO:-sprintr-dev/aws-ami}"
+repo="${GITHUB_REPO:-aartha-labs/aws-ami}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 
 # Required reviewers on private repos need GitHub Enterprise; on Free/Pro/Team
@@ -50,11 +50,11 @@ role_arn() { # <env-var> <role-name>
         return 1
     fi
 }
-build_arn=$(role_arn AWS_BUILD_ROLE_ARN sprintr-ami-build)
-publish_arn=$(role_arn AWS_PUBLISH_ROLE_ARN sprintr-ami-publish)
-prune_arn=$(role_arn AWS_PRUNE_ROLE_ARN sprintr-ami-prune)
+build_arn=$(role_arn AWS_BUILD_ROLE_ARN gitsnap-ami-build)
+publish_arn=$(role_arn AWS_PUBLISH_ROLE_ARN gitsnap-ami-publish)
+prune_arn=$(role_arn AWS_PRUNE_ROLE_ARN gitsnap-ami-prune)
 for arn in "${build_arn}" "${publish_arn}" "${prune_arn}"; do
-    [[ "${arn}" =~ ^arn:aws:iam::[0-9]{12}:role/sprintr-ami-(build|publish|prune)$ ]] ||
+    [[ "${arn}" =~ ^arn:aws:iam::[0-9]{12}:role/gitsnap-ami-(build|publish|prune)$ ]] ||
         { echo "error: unexpected role ARN '${arn}'" >&2; exit 1; }
 done
 
@@ -124,7 +124,7 @@ targets=$(gh api "repos/${repo}/rulesets/${ruleset_id}" --jq '.conditions.ref_na
 echo "ruleset main applied to the default branch"
 
 # Workflows declare their own permissions; anything that forgets gets read-only.
-# Actions may open PRs (runner-bump, the README AMI table); GitHub ties that to
+# Actions may open PRs (runner-bump); GitHub ties that to
 # approving them too, which grants nothing here since main needs 0 approvals.
 gh api -X PUT "repos/${repo}/actions/permissions/workflow" \
     -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true

@@ -13,10 +13,6 @@ crash.log
 # --- CI / smoke artifacts written to the repo root ----------------------------
 ami-*.json
 smoke.log
-promoted-*.jsonl
-# build.yml's index job writes each run's release asset here. The root
-# published-amis.json is tracked: it backs the README's AMI tables.
-release/
 latest.json
 
 # --- Terraform --------------------------------------------------------------------

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Describe the bake so launch-time bootstraps can detect a baked image and
 # skip the dependency install and runner download.
-# Bump "schema" (and the sprintr:manifest-schema tag) on breaking changes.
+# Bump "schema" (and the gitsnap:manifest-schema tag) on breaking changes.
 set -euo pipefail
 
 : "${OS_ID:?}" "${OS_VERSION:?}" "${ARCH:?}" "${RUNNER_VERSION:?}"
@@ -9,8 +9,8 @@ set -euo pipefail
 runner_arch=x64
 [ "${ARCH}" = "arm64" ] && runner_arch=arm64
 
-install -d -m 0755 /etc/sprintr
-cat > /etc/sprintr/ami-manifest.json <<JSON
+install -d -m 0755 /etc/gitsnap
+cat > /etc/gitsnap/ami-manifest.json <<JSON
 {
   "schema": 1,
   "os_id": "${OS_ID}",
@@ -25,5 +25,5 @@ cat > /etc/sprintr/ami-manifest.json <<JSON
   "built_at": "${BUILT_AT:-unknown}"
 }
 JSON
-chmod 0644 /etc/sprintr/ami-manifest.json
-cat /etc/sprintr/ami-manifest.json
+chmod 0644 /etc/gitsnap/ami-manifest.json
+cat /etc/gitsnap/ami-manifest.json

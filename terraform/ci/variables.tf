@@ -1,12 +1,12 @@
 variable "github_repo" {
   type        = string
-  default     = "sprintr-dev/aws-ami"
+  default     = "aartha-labs/aws-ami"
   description = "owner/name of the repository whose workflows may assume the roles."
 }
 
 variable "github_oidc_sub_prefix" {
   type        = string
-  default     = "repo:sprintr-dev@147210666/aws-ami@1517202369"
+  default     = "repo:aartha-labs@147210666/aws-ami@1517202369"
   description = <<-EOT
     Prefix of the OIDC `sub` claim GitHub issues for this repository. The repo
     uses immutable subjects (owner@id/repo@id), so tokens carry

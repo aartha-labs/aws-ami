@@ -1,6 +1,6 @@
 locals {
   region_arn = "arn:aws:ec2:${var.build_region}:${local.account_id}"
-  ci_tags    = ["sprintr:builder", "sprintr:smoke"]
+  ci_tags    = ["gitsnap:builder", "gitsnap:smoke"]
 }
 
 # =============================================================================
@@ -9,7 +9,7 @@ locals {
 # =============================================================================
 
 resource "aws_iam_role" "build" {
-  name                 = "sprintr-ami-build"
+  name                 = "gitsnap-ami-build"
   description          = "GitHub Actions (${var.github_repo}): build and smoke-test private runner AMIs"
   assume_role_policy   = data.aws_iam_policy_document.trust["build"].json
   max_session_duration = var.max_session_hours * 3600
@@ -37,8 +37,8 @@ data "aws_iam_policy_document" "build" {
     resources = ["*"]
   }
 
-  # Every instance launched by CI must carry a sprintr:builder (Packer
-  # run_tags) or sprintr:smoke (scripts/smoke.sh) tag.
+  # Every instance launched by CI must carry a gitsnap:builder (Packer
+  # run_tags) or gitsnap:smoke (scripts/smoke.sh) tag.
   statement {
     sid       = "LaunchTaggedInstances"
     actions   = ["ec2:RunInstances"]
@@ -102,11 +102,11 @@ data "aws_iam_policy_document" "build" {
 
   # Tags may be set while creating a resource, and later only on the baked
   # image and its snapshots. Retagging existing instances or security groups
-  # would let the role grant itself the sprintr:builder tag the statements
+  # would let the role grant itself the gitsnap:builder tag the statements
   # above rely on.
   # Packer deregisters a half-built AMI and deletes its snapshots when a build
   # fails after CreateImage. Allowed only for images CI created (launch tag
-  # sprintr:builder) that never got sprintr:managed, i.e. never finished, so
+  # gitsnap:builder) that never got gitsnap:managed, i.e. never finished, so
   # finished and published AMIs stay out of reach. Also used by
   # scripts/sweep-orphans.sh.
   dynamic "statement" {
@@ -120,12 +120,12 @@ data "aws_iam_policy_document" "build" {
       resources = [statement.value[1]]
       condition {
         test     = "StringLike"
-        variable = "aws:ResourceTag/sprintr:builder"
+        variable = "aws:ResourceTag/gitsnap:builder"
         values   = ["*"]
       }
       condition {
         test     = "Null"
-        variable = "aws:ResourceTag/sprintr:managed"
+        variable = "aws:ResourceTag/gitsnap:managed"
         values   = ["true"]
       }
     }
@@ -151,7 +151,7 @@ data "aws_iam_policy_document" "build" {
     }
   }
 
-  # sprintr:builder may only be set at creation (TagOnCreate): adding it later
+  # gitsnap:builder may only be set at creation (TagOnCreate): adding it later
   # would let this role tag any image or snapshot into DeregisterUnfinished*.
   statement {
     sid     = "TagBakedImages"
@@ -163,7 +163,7 @@ data "aws_iam_policy_document" "build" {
     condition {
       test     = "ForAllValues:StringNotEquals"
       variable = "aws:TagKeys"
-      values   = ["sprintr:builder"]
+      values   = ["gitsnap:builder"]
     }
   }
 
@@ -192,7 +192,7 @@ data "aws_iam_policy_document" "build" {
     resources = ["${local.region_arn}:security-group/*"]
     condition {
       test     = "StringLike"
-      variable = "aws:ResourceTag/sprintr:builder"
+      variable = "aws:ResourceTag/gitsnap:builder"
       values   = ["*"]
     }
   }
@@ -205,13 +205,13 @@ resource "aws_iam_role_policy" "build" {
 }
 
 # =============================================================================
-# Publish role: copy, share publicly and deprecate Sprintr AMIs. Assumable
+# Publish role: copy, share publicly and deprecate GitSnap AMIs. Assumable
 # only from the reviewed public-ami GitHub Environment. Mutations require
-# sprintr:managed=true.
+# gitsnap:managed=true.
 # =============================================================================
 
 resource "aws_iam_role" "publish" {
-  name                 = "sprintr-ami-publish"
+  name                 = "gitsnap-ami-publish"
   description          = "GitHub Actions (${var.github_repo}): publish runner AMIs (reviewed)"
   assume_role_policy   = data.aws_iam_policy_document.trust["publish"].json
   max_session_duration = var.max_session_hours * 3600
@@ -232,7 +232,7 @@ data "aws_iam_policy_document" "publish" {
   }
 
   # --copy-image-tags tags the new copy as it is created, before it carries
-  # sprintr:managed, so PublishManagedImages cannot cover it. Allow CreateTags
+  # gitsnap:managed, so PublishManagedImages cannot cover it. Allow CreateTags
   # on images only as part of CopyImage.
   statement {
     sid       = "TagImageCopies"
@@ -255,7 +255,7 @@ data "aws_iam_policy_document" "publish" {
     resources = ["arn:aws:ec2:*::image/*"]
     condition {
       test     = "StringEquals"
-      variable = "aws:ResourceTag/sprintr:managed"
+      variable = "aws:ResourceTag/gitsnap:managed"
       values   = ["true"]
     }
   }
@@ -275,13 +275,13 @@ resource "aws_iam_role_policy" "publish" {
 }
 
 # =============================================================================
-# Prune role: deregister old Sprintr AMIs and delete their snapshots.
+# Prune role: deregister old GitSnap AMIs and delete their snapshots.
 # Assumable only from the ami-maintenance GitHub Environment (main only, no
 # reviewer). It cannot copy, tag or share images.
 # =============================================================================
 
 resource "aws_iam_role" "prune" {
-  name                 = "sprintr-ami-prune"
+  name                 = "gitsnap-ami-prune"
   description          = "GitHub Actions (${var.github_repo}): prune old runner AMIs"
   assume_role_policy   = data.aws_iam_policy_document.trust["prune"].json
   max_session_duration = var.max_session_hours * 3600
@@ -300,7 +300,7 @@ data "aws_iam_policy_document" "prune" {
     resources = ["arn:aws:ec2:*::image/*"]
     condition {
       test     = "StringEquals"
-      variable = "aws:ResourceTag/sprintr:managed"
+      variable = "aws:ResourceTag/gitsnap:managed"
       values   = ["true"]
     }
   }
@@ -311,8 +311,29 @@ data "aws_iam_policy_document" "prune" {
     resources = ["arn:aws:ec2:*::snapshot/*"]
     condition {
       test     = "StringEquals"
-      variable = "aws:ResourceTag/sprintr:managed"
+      variable = "aws:ResourceTag/gitsnap:managed"
       values   = ["true"]
+    }
+  }
+
+  # LEGACY sprintr: remove once no sprintr-runner-* AMIs remain. Images baked
+  # before the rename carry sprintr:managed; scripts/prune.sh replaces them
+  # with GitSnap images. Separate statements because conditions in one
+  # statement are ANDed.
+  dynamic "statement" {
+    for_each = {
+      DeregisterLegacyImages = ["ec2:DeregisterImage", "arn:aws:ec2:*::image/*"]
+      DeleteLegacySnapshots  = ["ec2:DeleteSnapshot", "arn:aws:ec2:*::snapshot/*"]
+    }
+    content {
+      sid       = statement.key
+      actions   = [statement.value[0]]
+      resources = [statement.value[1]]
+      condition {
+        test     = "StringEquals"
+        variable = "aws:ResourceTag/sprintr:managed"
+        values   = ["true"]
+      }
     }
   }
 }

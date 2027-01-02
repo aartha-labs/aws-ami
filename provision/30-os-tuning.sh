@@ -7,7 +7,7 @@ set -euo pipefail
 if command -v apt-get >/dev/null 2>&1; then
     systemctl disable --now apt-daily.timer apt-daily-upgrade.timer || true
     systemctl mask apt-daily.service apt-daily-upgrade.service unattended-upgrades.service || true
-    cat > /etc/apt/apt.conf.d/99-sprintr-no-periodic <<'CONF'
+    cat > /etc/apt/apt.conf.d/99-gitsnap-no-periodic <<'CONF'
 APT::Periodic::Enable "0";
 APT::Periodic::Update-Package-Lists "0";
 APT::Periodic::Unattended-Upgrade "0";

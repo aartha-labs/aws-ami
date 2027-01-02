@@ -2,7 +2,9 @@ name: prune
 
 on:
   schedule:
-    - cron: "0 4 * * 2"
+    # Daily, so an AMI is deleted 24-48h after build.yml publishes its
+    # replacement (scripts/prune.sh --grace-hours defaults to 24).
+    - cron: "0 4 * * *"
   workflow_dispatch:
     inputs:
       apply:
@@ -11,7 +13,7 @@ on:
         default: false
       keep:
         description: "AMIs to keep per (os, version, arch) per region"
-        default: "3"
+        default: "1"
 
 permissions:
   contents: read
@@ -36,7 +38,7 @@ jobs:
           aws-region: us-east-1
       - name: Prune old AMIs in every region
         env:
-          KEEP: ${{ inputs.keep || '3' }}
+          KEEP: ${{ inputs.keep || '1' }}
         run: |
           [[ "$KEEP" =~ ^[0-9]+$ ]] && [ "$KEEP" -ge 1 ] || { echo "::error::keep must be a positive integer"; exit 1; }
           args=(--keep "$KEEP")

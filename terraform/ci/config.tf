@@ -22,7 +22,7 @@ provider "aws" {
 
   default_tags {
     tags = {
-      "sprintr:stack" = "aws-ami-ci"
+      "gitsnap:stack" = "aws-ami-ci"
     }
   }
 }

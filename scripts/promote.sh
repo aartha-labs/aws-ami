@@ -4,7 +4,8 @@
 #
 #   scripts/promote.sh <ami-id> [source-region]
 #
-# Prints one JSON object per region on stdout for the published index.
+# Prints one JSON object per region on stdout (the job log records what was
+# published; nothing else reads it).
 set -euo pipefail
 
 ami="${1:?ami id}"
@@ -20,15 +21,15 @@ deprecate_at=$(date -u -d "+${deprecate_days} days" +%Y-%m-%dT%H:%M:%SZ 2>/dev/n
 src=$(aws ec2 describe-images --region "${src_region}" --image-ids "${ami}" --query 'Images[0]')
 name=$(jq -r .Name <<<"${src}")
 tags=$(jq -c '[.Tags[] | select(.Key | startswith("aws:") | not)]' <<<"${src}")
-[ "$(jq -r '[.Tags[] | select(.Key=="sprintr:managed")][0].Value' <<<"${src}")" = "true" ] || {
-    echo "${ami} is not tagged sprintr:managed=true; refusing to publish" >&2
+[ "$(jq -r '[.Tags[] | select(.Key=="gitsnap:managed")][0].Value' <<<"${src}")" = "true" ] || {
+    echo "${ami} is not tagged gitsnap:managed=true; refusing to publish" >&2
     exit 1
 }
 
 # Packer leaves the description unset (it would need ec2:ModifyImageAttribute,
 # which the build role lacks); set it here and carry it to every copy.
 tag() { jq -r --arg k "$1" '[.Tags[] | select(.Key == $k)][0].Value // "unknown"' <<<"${src}"; }
-description="Sprintr GitHub Actions runner $(tag sprintr:runner-version) on $(tag sprintr:os) $(tag sprintr:os-version) ($(tag sprintr:arch))"
+description="GitSnap GitHub Actions runner $(tag gitsnap:runner-version) on $(tag gitsnap:os) $(tag gitsnap:os-version) ($(tag gitsnap:arch))"
 aws ec2 modify-image-attribute --region "${src_region}" --image-id "${ami}" \
     --description "$(jq -nc --arg v "${description}" '{Value: $v}')"
 
@@ -75,7 +76,7 @@ for r in ${regions}; do
 
     snapshots=$(aws ec2 describe-images --region "${r}" --image-ids "${id}" \
         --query 'Images[0].BlockDeviceMappings[].Ebs.SnapshotId' --output text)
-    # Tag first: the publish role may only modify images tagged sprintr:managed.
+    # Tag first: the publish role may only modify images tagged gitsnap:managed.
     # shellcheck disable=SC2086 # word splitting of snapshot ids is intended
     aws ec2 create-tags --region "${r}" --resources "${id}" ${snapshots} --tags "${tags}"
 

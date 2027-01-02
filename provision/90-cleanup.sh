@@ -13,9 +13,9 @@ set -uo pipefail
 # were regenerated on first boot. Public key fingerprints and machine-id are
 # not secret.
 for k in /etc/ssh/ssh_host_*_key.pub; do
-    [ -e "${k}" ] && echo "SPRINTR_BUILD_HOSTKEY $(ssh-keygen -lf "${k}" | awk '{print $2}')"
+    [ -e "${k}" ] && echo "GITSNAP_BUILD_HOSTKEY $(ssh-keygen -lf "${k}" | awk '{print $2}')"
 done
-echo "SPRINTR_BUILD_MACHINE_ID $(cat /etc/machine-id 2>/dev/null)"
+echo "GITSNAP_BUILD_MACHINE_ID $(cat /etc/machine-id 2>/dev/null)"
 
 # --- Package caches -----------------------------------------------------------
 if command -v apt-get >/dev/null 2>&1; then

@@ -4,10 +4,10 @@
 #
 #   scripts/sweep-orphans.sh [--apply] [--max-age-hours N] [--region R]
 #
-# Only touches resources CI creates: instances tagged sprintr:builder or
-# sprintr:smoke, unfinished AMIs (tagged sprintr:builder but never
-# sprintr:managed) and their snapshots, packer_* key pairs, and security groups
-# tagged sprintr:builder. Everything must be older than --max-age-hours
+# Only touches resources CI creates: instances tagged gitsnap:builder or
+# gitsnap:smoke, unfinished AMIs (tagged gitsnap:builder but never
+# gitsnap:managed) and their snapshots, packer_* key pairs, and security groups
+# tagged gitsnap:builder. Everything must be older than --max-age-hours
 # (default 3) so running builds are never hit.
 set -euo pipefail
 
@@ -29,7 +29,7 @@ cutoff=$(date -u -d "-${max_age_hours} hours" +%Y-%m-%dT%H:%M:%S 2>/dev/null ||
 run() { echo "+ $*"; ${apply} && "$@"; return 0; }
 
 # --- Instances ------------------------------------------------------------------
-for key in sprintr:builder sprintr:smoke; do
+for key in gitsnap:builder gitsnap:smoke; do
     ids=$(aws ec2 describe-instances --region "${region}" \
         --filters "Name=tag-key,Values=${key}" Name=instance-state-name,Values=pending,running,stopping,stopped \
         --query "Reservations[].Instances[?LaunchTime<'${cutoff}'].InstanceId" --output text)
@@ -40,11 +40,11 @@ done
 
 # --- Unfinished AMIs ----------------------------------------------------------------
 # A build that fails after CreateImage can leave an AMI that only has Packer's
-# launch tags. Finished AMIs always carry sprintr:managed and are left alone.
+# launch tags. Finished AMIs always carry gitsnap:managed and are left alone.
 unfinished=$(aws ec2 describe-images --region "${region}" --owners self \
-    --filters Name=tag-key,Values=sprintr:builder --query Images --output json |
+    --filters Name=tag-key,Values=gitsnap:builder --query Images --output json |
     jq -c --arg cutoff "${cutoff}" '.[]
-        | select([.Tags[]?.Key] | index("sprintr:managed") | not)
+        | select([.Tags[]?.Key] | index("gitsnap:managed") | not)
         | select(.CreationDate < $cutoff)
         | {id: .ImageId, name: .Name, snapshots: [.BlockDeviceMappings[].Ebs.SnapshotId // empty]}')
 while read -r img; do
@@ -64,7 +64,7 @@ for k in ${keys}; do
 done
 
 # --- Packer security groups (deletion fails harmlessly while still in use) ------
-sgs=$(aws ec2 describe-security-groups --region "${region}" --filters Name=tag-key,Values=sprintr:builder \
+sgs=$(aws ec2 describe-security-groups --region "${region}" --filters Name=tag-key,Values=gitsnap:builder \
     --query 'SecurityGroups[].GroupId' --output text)
 for sg in ${sgs}; do
     in_use=$(aws ec2 describe-network-interfaces --region "${region}" --filters "Name=group-id,Values=${sg}" \
