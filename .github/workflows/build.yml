@@ -1,0 +1,186 @@
+name: build
+
+# matrix ─▶ build (Packer + smoke, build role) ─▶ collect ─▶ promote (public-ami
+# environment: a reviewer approves once per run, publish role)
+
+on:
+  workflow_dispatch:
+    inputs:
+      distros:
+        description: "Comma-separated distros (file names in distros/ without .pkrvars.hcl), or 'all'"
+        default: all
+      arches:
+        description: "Comma-separated arches (x86_64, arm64), or 'all'"
+        default: all
+  schedule:
+    # Weekly rebuild applies all package updates (provision/05-upgrade-packages.sh).
+    # prune.yml deletes the AMIs it replaces a day after they are published.
+    - cron: "0 3 * * 1"
+  push:
+    branches: [main]
+    paths:
+      - packer/**
+      - distros/**
+      - provision/**
+      - tests/**
+      - scripts/smoke.sh
+      - runner-version.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REGION: us-east-1
+
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.m.outputs.include }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: m
+        env:
+          DISTROS: ${{ inputs.distros || 'all' }}
+          ARCHES: ${{ inputs.arches || 'all' }}
+        run: |
+          all_distros=$(find distros -name '*.pkrvars.hcl' -exec basename {} .pkrvars.hcl \; | sort | paste -sd, -)
+          [ "$DISTROS" = all ] && DISTROS=$all_distros
+          [ "$ARCHES" = all ] && ARCHES=x86_64,arm64
+          # Inputs flow into run: steps via the matrix; allow only known values.
+          for d in ${DISTROS//,/ }; do
+            [[ "$d" =~ ^[a-z0-9.-]+$ ]] && [ -f "distros/$d.pkrvars.hcl" ] || { echo "::error::unknown distro '$d'"; exit 1; }
+          done
+          for a in ${ARCHES//,/ }; do
+            case "$a" in x86_64|arm64) ;; *) echo "::error::unknown arch '$a'"; exit 1 ;; esac
+          done
+          include=$(jq -cn --arg d "$DISTROS" --arg a "$ARCHES" \
+            '[($d | split(",")[]) as $d | ($a | split(",")[]) as $a | {distro: $d, arch: $a}]')
+          echo "include=$include" >> "$GITHUB_OUTPUT"
+          jq . <<<"$include"
+
+  build:
+    needs: matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      id-token: write
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.matrix.outputs.include) }}
+    name: build ${{ matrix.distro }} ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: hashicorp/setup-packer@ce93c3c08a6c2ff2275bf4b54ff0d9a75f6c9789 # v3.4.0
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.config/packer/plugins
+          key: packer-plugins-${{ hashFiles('packer/plugins.pkr.hcl') }}
+
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        with:
+          role-to-assume: ${{ vars.AWS_BUILD_ROLE_ARN }}
+          role-duration-seconds: 10800
+          aws-region: ${{ env.REGION }}
+
+      - name: Build private AMI
+        run: make build DISTRO=${{ matrix.distro }} ARCH=${{ matrix.arch }} REGION="$REGION" GIT_SHA="${GITHUB_SHA::12}"
+
+      - name: Read AMI id
+        id: ami
+        run: |
+          ami=$(jq -r '.builds[-1].artifact_id | split(":")[1]' packer-manifest.json)
+          echo "id=$ami" >> "$GITHUB_OUTPUT"
+          echo "Built private \`$ami\` (${{ matrix.distro }} ${{ matrix.arch }})" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Smoke test (audit)
+        run: |
+          set -o pipefail
+          make smoke AMI=${{ steps.ami.outputs.id }} DISTRO=${{ matrix.distro }} ARCH=${{ matrix.arch }} \
+            REGION="$REGION" 2>&1 | tee smoke.log
+
+      - name: Record AMI for promotion
+        run: |
+          jq -n --arg ami "${{ steps.ami.outputs.id }}" --arg distro "${{ matrix.distro }}" \
+            --arg arch "${{ matrix.arch }}" --arg region "$REGION" \
+            '{ami: $ami, distro: $distro, arch: $arch, region: $region}' \
+            > "ami-${{ matrix.distro }}-${{ matrix.arch }}.json"
+
+      - name: Summarize failure
+        if: failure()
+        run: |
+          {
+            echo "### ${{ matrix.distro }} ${{ matrix.arch }} failed"
+            echo '```'
+            grep -hE 'VALIDATE FAIL|CLEANUP FAIL|GITSNAP_SMOKE FAIL|NOT regenerated|did not' build-*.log smoke.log 2>/dev/null | tail -n 40 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: build-${{ matrix.distro }}-${{ matrix.arch }}
+          path: |
+            build-*.log
+            smoke.log
+            packer-manifest.json
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ami-${{ matrix.distro }}-${{ matrix.arch }}
+          path: ami-${{ matrix.distro }}-${{ matrix.arch }}.json
+
+  collect:
+    needs: build
+    # Promote whatever built and passed smoke, even if other entries failed.
+    if: always() && needs.build.result != 'cancelled'
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.c.outputs.include }}
+      count: ${{ steps.c.outputs.count }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: ami-*
+          merge-multiple: true
+      - id: c
+        run: |
+          shopt -s nullglob
+          files=(ami-*.json)
+          include=$( [ ${#files[@]} -gt 0 ] && jq -cs . "${files[@]}" || echo '[]')
+          echo "include=$include" >> "$GITHUB_OUTPUT"
+          echo "count=$(jq length <<<"$include")" >> "$GITHUB_OUTPUT"
+          jq . <<<"$include"
+
+  promote:
+    needs: collect
+    if: always() && needs.collect.outputs.count != '0' && needs.collect.outputs.count != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    # Required reviewers on this environment gate publication. All promote
+    # jobs wait at once, so one approval covers the whole run.
+    environment: public-ami
+    permissions:
+      id-token: write
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.collect.outputs.include) }}
+    name: promote ${{ matrix.distro }} ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        with:
+          role-to-assume: ${{ vars.AWS_PUBLISH_ROLE_ARN }}
+          role-duration-seconds: 10800
+          aws-region: ${{ matrix.region }}
+      - name: Copy to regions, make public, deprecate
+        run: scripts/promote.sh ${{ matrix.ami }} ${{ matrix.region }}

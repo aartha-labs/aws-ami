@@ -1,0 +1,32 @@
+# --- Packer ---------------------------------------------------------------------
+# Plugin binaries (make init / PACKER_PLUGIN_PATH) and caches
+.packer.d/
+packer_cache/
+# Build outputs
+packer-manifest.json
+build-*.log
+crash.log
+# Local variable overrides; distros/*.pkrvars.hcl are tracked
+*.auto.pkrvars.hcl
+*.local.pkrvars.hcl
+
+# --- CI / smoke artifacts written to the repo root ----------------------------
+ami-*.json
+smoke.log
+latest.json
+
+# --- Terraform --------------------------------------------------------------------
+# Keep .terraform.lock.hcl tracked so provider versions are pinned.
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# --- Editors / OS -----------------------------------------------------------------
+.idea/
+.vscode/
+.DS_Store
